@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  # ROS 2 with Gazebo and rosbridge
+  ros2:
+    build:
+      context: ./docker/ros2-humble-gazebo
+      dockerfile: Dockerfile
+    container_name: ros2-robot-platform
+    hostname: ros2
+    restart: unless-stopped
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - ROS_DOMAIN_ID=0
+      - ROS_LOCALHOST_ONLY=0
+      - TURTLEBOT3_MODEL=burger
+    ports:
+      - "9090:9090"  # rosbridge WebSocket
+      - "5000:5000"  # Gazebo GUI (optional)
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw  # For Gazebo GUI
+      - ./ros2_ws:/ros2_ws/src/robot_bringup  # Mount workspace
+    networks:
+      - robot-network
+    command: ros2 launch /ros2_ws/src/robot_bringup/launch/robot_simulation.launch.py
+    healthcheck:
+      test: ["CMD", "ros2", "topic", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # Next.js Application
+  nextjs:
+    build:
+      context: ./ros-robot-control
+      dockerfile: Dockerfile.dev
+    container_name: nextjs-robot-platform
+    hostname: nextjs
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_ROS_BRIDGE_URL=ws://localhost:9090
+      - ROS_BRIDGE_HOST=ros2
+      - ROS_BRIDGE_PORT=9090
+    ports:
+      - "3000:3000"  # Next.js development server
+    volumes:
+      - ./ros-robot-control:/app  # Mount for hot reload
+      - /app/node_modules  # Anonymous volume for node_modules
+      - /app/.next  # Anonymous volume for .next
+    networks:
+      - robot-network
+    depends_on:
+      ros2:
+        condition: service_healthy
+    command: npm run dev
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  robot-network:
+    driver: bridge
+    name: ros-robot-network
+
+# Optional volumes
+volumes:
+  ros2_workspace:
+    driver: local

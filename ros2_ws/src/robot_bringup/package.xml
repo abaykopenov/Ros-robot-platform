@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>robot_bringup</name>
+  <version>0.1.0</version>
+  <description>Launch files for ROS Robot Control Platform</description>
+  <maintainer email="ros@robot-platform.com">ROS Robot Platform</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake_python</buildtool_depend>
+  
+  <depend>rclpy</depend>
+  <depend>rosbridge_server</depend>
+  <depend>rosapi</depend>
+  <depend>turtlebot3_gazebo</depend>
+  <depend>turtlebot3_bringup</depend>
+  <depend>gazebo_ros</depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <export>
+    <build_type>ament_cmake_python</build_type>
+  </export>
+</package>

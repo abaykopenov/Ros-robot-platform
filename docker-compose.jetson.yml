@@ -1,0 +1,27 @@
+# Docker Compose for Jetson Orin NX (JetPack 5.x / L4T R35.x)
+# Only ROS 2 runs in container; Next.js runs on the host
+
+services:
+  ros2:
+    build:
+      context: ./docker/jetson-ros2-humble
+      dockerfile: Dockerfile
+    container_name: ros2-jetson
+    restart: unless-stopped
+    runtime: nvidia
+    network_mode: host
+    environment:
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
+      - ROS_DOMAIN_ID=0
+      - ROS_LOCALHOST_ONLY=0
+      - TURTLEBOT3_MODEL=burger
+    volumes:
+      - ./ros2_ws:/ros2_ws/src/robot_bringup:ro
+      - /tmp/argus_socket:/tmp/argus_socket
+      - /etc/nv_tegra_release:/etc/nv_tegra_release:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "source /opt/ros/humble/install/setup.bash && source /rosbridge_ws/install/setup.bash && ros2 topic list"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
