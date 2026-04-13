@@ -21,34 +21,45 @@ Web-based control platform for ROS 2 robots with real-time video streaming, 3D v
 
 ## Quick Start
 
-### Prerequisites
+### Требования
 
-- Docker and Docker Compose
-- Node.js 20+ (for local development)
+- Ubuntu 20.04 с ROS 1 Noetic (WheelTec робот)
+- Node.js 18+ (для веб-интерфейса)
+- Установленный `rosbridge_server`: `sudo apt install ros-noetic-rosbridge-suite`
 
-### Run with Docker
+### 🚀 Запуск (одна команда)
 
 ```bash
-# Start all services
-docker-compose up
-
-# Access the application
-# - Web UI: http://localhost:3000
-# - ROS Bridge: ws://localhost:9090
-# - Gazebo (if running): VNC or display forwarding
+cd ~/ros/ros-robot-platform && ./start-jetson.sh
 ```
 
-### Development
+Скрипт автоматически:
+- Определит ROS 1/ROS 2
+- Запустит roscore, rosbridge, драйверы робота
+- Запустит камеры, лидар, collision avoidance
+- Запустит **web watchdog** (защита от потери связи)
+- Запустит веб-интерфейс на порту 3000
+- Покажет URL для доступа с любого устройства в сети
+
+### Режимы запуска
 
 ```bash
-# Install dependencies
-cd ros-robot-control
-npm install
+# Телеуправление (по умолчанию)
+./start-jetson.sh
 
-# Run development server
-npm run dev
+# SLAM — построение карты + навигация
+./start-jetson.sh slam
 
-# The app will be available at http://localhost:3000
+# Навигация по готовой карте
+./start-jetson.sh nav
+./start-jetson.sh nav /path/to/map.yaml
+```
+
+### Доступ с другого устройства
+
+После запуска скрипт покажет IP. Откройте в браузере:
+```
+http://<IP-робота>:3000
 ```
 
 ## Architecture

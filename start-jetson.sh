@@ -31,10 +31,10 @@ echo -e "${YELLOW}Cleaning up old processes...${NC}"
 killall -q roscore rosmaster roslaunch rosout 2>/dev/null || true
 killall -q rosbridge_websocket rosapi_node 2>/dev/null || true
 
-# Stop old Docker ROS containers
+# Stop old Docker ROS containers (skip if no permission)
 if command -v docker &>/dev/null; then
-    sudo docker stop ros2-jetson 2>/dev/null || true
-    sudo docker-compose -f "$PROJECT_DIR/docker-compose.jetson.yml" down 2>/dev/null || true
+    docker stop ros2-jetson 2>/dev/null || true
+    docker-compose -f "$PROJECT_DIR/docker-compose.jetson.yml" down 2>/dev/null || true
 fi
 
 # Kill old Next.js dev server on port 3000
@@ -46,9 +46,9 @@ fuser -k $ROSBRIDGE_PORT/tcp 2>/dev/null || true
 # Clear ROS logs (can grow large)
 rm -rf /home/wheeltec/.ros/log/* 2>/dev/null || true
 
-# Drop caches to free memory
+# Drop caches to free memory (optional, skip if no sudo)
 sync
-sudo sh -c 'echo 3 > /proc/sys/vm/drop_caches' 2>/dev/null || true
+sh -c 'echo 3 > /proc/sys/vm/drop_caches' 2>/dev/null || true
 
 sleep 1
 echo -e "${GREEN}✓ Cleanup done${NC}"
@@ -535,8 +535,10 @@ npm run dev &
 NEXTJS_PID=$!
 sleep 3
 
-# Get IP
-IP=$(hostname -I | awk '{print $1}')
+# Get IP — prefer Wi-Fi (wlan0) over Ethernet
+WLAN_IP=$(ip -4 addr show wlan0 2>/dev/null | grep -oP 'inet \K[\d.]+')
+ETH_IP=$(ip -4 addr show eth0 2>/dev/null | grep -oP 'inet \K[\d.]+')
+IP=${WLAN_IP:-${ETH_IP:-localhost}}
 echo ""
 echo -e "${CYAN}╔══════════════════════════════════════════════╗${NC}"
 echo -e "${CYAN}║   🚀 System Ready!                           ║${NC}"
