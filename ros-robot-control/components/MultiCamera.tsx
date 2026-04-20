@@ -19,7 +19,7 @@ interface Camera {
   id: string;
   name: string;
   topic: string;
-  активных: boolean;
+  active: boolean;
   resolution: { width: number; height: number };
   mjpegUrl: string;
 }
@@ -34,7 +34,7 @@ export function MultiCamera() {
       id: '1',
       name: 'RGB Camera',
       topic: '/camera/rgb/image_raw',
-      активных: true,
+      active: true,
       resolution: { width: 640, height: 480 },
       mjpegUrl: `${videoServerBase}/stream?topic=/camera/rgb/image_raw&type=mjpeg&quality=50`,
     },
@@ -42,7 +42,7 @@ export function MultiCamera() {
       id: '2',
       name: 'Depth Camera',
       topic: '/camera/depth/image_raw',
-      активных: false,
+      active: false,
       resolution: { width: 640, height: 480 },
       mjpegUrl: `${videoServerBase}/stream?topic=/camera/depth/image_raw&type=mjpeg&quality=50`,
     },
@@ -50,7 +50,7 @@ export function MultiCamera() {
       id: '3',
       name: 'IR Camera',
       topic: '/camera/ir/image_raw',
-      активных: false,
+      active: false,
       resolution: { width: 640, height: 480 },
       mjpegUrl: `${videoServerBase}/stream?topic=/camera/ir/image_raw&type=mjpeg&quality=50`,
     },
@@ -62,9 +62,9 @@ export function MultiCamera() {
 
   const toggleCamera = (id: string) => {
     setCameras(prev => prev.map(cam => 
-      cam.id === id ? { ...cam, активных: !cam.активных } : cam
+      cam.id === id ? { ...cam, active: !cam.active } : cam
     ));
-    if (activeCamera === id && !cameras.find(c => c.id === id)?.активных) {
+    if (activeCamera === id && !cameras.find(c => c.id === id)?.active) {
       setActiveCamera(null);
     }
   };
@@ -75,7 +75,7 @@ export function MultiCamera() {
       id: newId,
       name: `Camera ${newId}`,
       topic: `/camera/cam${newId}/image_raw`,
-      активных: false,
+      active: false,
       resolution: { width: 640, height: 480 },
       mjpegUrl: `http://localhost:8080/stream?topic=/camera/cam${newId}/image_raw`,
     }]);
@@ -88,7 +88,7 @@ export function MultiCamera() {
     }
   };
 
-  const activeCameras = cameras.filter(cam => cam.активных);
+  const activeCameras = cameras.filter(cam => cam.active);
 
   return (
     <div className="border rounded-lg bg-card overflow-hidden">
@@ -172,10 +172,10 @@ export function MultiCamera() {
                     onClick={() => toggleCamera(camera.id)}
                     className={cn(
                       "p-1.5 rounded transition-colors",
-                      camera.активных ? "text-green-500" : "text-muted-foreground"
+                      camera.active ? "text-green-500" : "text-muted-foreground"
                     )}
                   >
-                    {camera.активных ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                    {camera.active ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                   </button>
                   <div>
                     <div className="text-sm font-medium">{camera.name}</div>
@@ -226,7 +226,7 @@ export function MultiCamera() {
             <div className="text-center">
               <Grid3X3 className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
               <p className="text-muted-foreground text-sm">
-                No cameras активных
+                Нет активных камер
               </p>
               <p className="text-xs text-muted-foreground mt-1">
                 Enable cameras in settings
@@ -236,7 +236,7 @@ export function MultiCamera() {
         ) : layout === 'single' ? (
           // Single View - Show main camera
           <div className="aspect-video bg-black rounded-lg overflow-hidden relative">
-            {activeCamera && cameras.find(c => c.id === activeCamera)?.активных ? (
+            {activeCamera && cameras.find(c => c.id === activeCamera)?.active ? (
               <img
                 src={cameras.find(c => c.id === activeCamera)?.mjpegUrl}
                 alt="Main Camera"
@@ -301,7 +301,7 @@ export function MultiCamera() {
           // Picture in Picture
           <div className="aspect-video bg-black rounded-lg overflow-hidden relative">
             {/* Main camera */}
-            {activeCamera && cameras.find(c => c.id === activeCamera)?.активных && (
+            {activeCamera && cameras.find(c => c.id === activeCamera)?.active && (
               <img
                 src={cameras.find(c => c.id === activeCamera)?.mjpegUrl}
                 alt="Main"
@@ -348,7 +348,7 @@ export function MultiCamera() {
           Layout: <span className="font-medium capitalize">{layout}</span>
         </div>
         <div>
-          {activeCameras.length} of {cameras.length} cameras активных
+          {activeCameras.length} из {cameras.length} камер активно
         </div>
       </div>
     </div>

@@ -29,14 +29,14 @@ export async function GET() {
  * Health check endpoint
  * Check if ROS bridge is reachable
  */
-export async function HEAD() {
+export async function HEAD(): Promise<Response> {
   try {
     const rosBridgeUrl = process.env.NEXT_PUBLIC_ROS_BRIDGE_URL || 'ws://localhost:9090';
     
     // Try to connect briefly
     const ws = new WebSocket(rosBridgeUrl);
     
-    return new Promise((resolve) => {
+    return new Promise<Response>((resolve) => {
       ws.onopen = () => {
         ws.close();
         resolve(new NextResponse(null, { status: 200 }));

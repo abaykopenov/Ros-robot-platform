@@ -14,7 +14,8 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$roslib$2f$sr
 ;
 // Default throttle rates (ms) per topic pattern
 const THROTTLE_RATES = {
-    '/scan': 200,
+    '/scan': 0,
+    '/scan_filtered': 0,
     '/odom': 100,
     '/imu': 200,
     '/PowerVoltage': 2000,
@@ -24,7 +25,9 @@ const THROTTLE_RATES = {
     '/tf': 500,
     '/map': 5000,
     '/plan': 1000,
-    '/global_costmap': 2000
+    '/global_costmap': 2000,
+    '/pointcloud_json': 0,
+    '/move_base/status': 1000
 };
 function getThrottleRate(topicName) {
     // Exact match first
@@ -231,97 +234,105 @@ const useRosStore = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_mod
         status: 'disconnected',
         error: null,
         url: typeof window !== 'undefined' ? `ws://${window.location.hostname}:9090` : 'ws://localhost:9090',
-        autoReconnect: true,
-        reconnectAttempts: 0,
-        maxReconnectAttempts: 5,
-        reconnectDelay: 3000,
         topics: [],
         services: [],
         nodes: [],
         lastMessage: {},
         messageCount: {},
         client: null,
-        // Actions
+        // Safety
+        eStopActive: false,
+        eStopConfirmed: false,
+        watchdogConnected: false,
+        // Controller multiplexer
+        activeController: 'none',
+        // Heartbeat
+        heartbeatInterval: null,
+        // ======== CONNECTION ========
+        // Reconnect logic is ONLY in RosClient — no duplicate here.
         connect: (url)=>{
-            const { client, autoReconnect, reconnectAttempts, maxReconnectAttempts, reconnectDelay } = get();
+            const { client, heartbeatInterval } = get();
             // Disconnect existing
             if (client) {
                 client.disconnect();
+            }
+            // Clear old heartbeat
+            if (heartbeatInterval) {
+                clearInterval(heartbeatInterval);
             }
             set({
                 status: 'connecting',
                 url,
                 error: null
             });
-            // Create new client
             const newClient = new __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$ros$2d$client$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["RosClient"]({
                 url,
                 onConnect: ()=>{
                     set({
                         status: 'connected',
-                        error: null,
-                        reconnectAttempts: 0 // Reset on successful connection
+                        error: null
                     });
-                    // Get topics
-                    newClient.getTopics((topics)=>{
-                        set({
+                    // Fetch ROS info
+                    newClient.getTopics((topics)=>set({
                             topics
-                        });
-                    });
-                    // Get services
-                    newClient.getServices((services)=>{
-                        set({
+                        }));
+                    newClient.getServices((services)=>set({
                             services
-                        });
-                    });
-                    // Get nodes
-                    newClient.getNodes((nodes)=>{
-                        set({
+                        }));
+                    newClient.getNodes((nodes)=>set({
                             nodes
+                        }));
+                    // Start heartbeat: sends /web_heartbeat every 500ms
+                    const hbInterval = setInterval(()=>{
+                        const { client: c, status: s } = get();
+                        if (c && s === 'connected') {
+                            try {
+                                c.publish('/web_heartbeat', 'std_msgs/String', {
+                                    data: JSON.stringify({
+                                        timestamp: Date.now(),
+                                        estop: get().eStopActive
+                                    })
+                                });
+                            } catch  {
+                            // Ignore publish errors during reconnect
+                            }
+                        }
+                    }, 500);
+                    set({
+                        heartbeatInterval: hbInterval
+                    });
+                    // Subscribe to watchdog status
+                    newClient.subscribe('/watchdog_status', 'std_msgs/String', (msg)=>{
+                        try {
+                            const data = JSON.parse(msg.data);
+                            set({
+                                watchdogConnected: data.watchdog_active === true,
+                                eStopConfirmed: data.estop_confirmed === true
+                            });
+                        } catch  {}
+                    });
+                    // Subscribe to E-Stop confirmation from watchdog
+                    newClient.subscribe('/estop_confirmed', 'std_msgs/Bool', (msg)=>{
+                        const confirmed = msg.data;
+                        set({
+                            eStopConfirmed: confirmed
                         });
                     });
                 },
                 onDisconnect: ()=>{
-                    const { autoReconnect, reconnectAttempts, maxReconnectAttempts, reconnectDelay } = get();
-                    // Attempt reconnection if enabled and not exceeded max attempts
-                    if (autoReconnect && reconnectAttempts < maxReconnectAttempts) {
-                        set({
-                            status: 'connecting',
-                            reconnectAttempts: reconnectAttempts + 1,
-                            error: `Disconnected. Reconnecting... (${reconnectAttempts + 1}/${maxReconnectAttempts})`
-                        });
-                        // Schedule reconnection
-                        setTimeout(()=>{
-                            const { url } = get();
-                            get().connect(url);
-                        }, reconnectDelay);
-                    } else {
-                        set({
-                            status: 'disconnected',
-                            client: null,
-                            error: autoReconnect ? 'Max reconnection attempts reached' : 'Disconnected'
-                        });
-                    }
+                    set({
+                        status: 'disconnected',
+                        watchdogConnected: false,
+                        error: 'Соединение потеряно. Переподключение...'
+                    });
+                // RosClient handles reconnect internally — no duplicate here
                 },
                 onError: (error)=>{
-                    const { autoReconnect, reconnectAttempts, maxReconnectAttempts } = get();
-                    // If connection failed and auto-reconnect is enabled
-                    if (autoReconnect && reconnectAttempts < maxReconnectAttempts) {
-                        set({
-                            status: 'connecting',
-                            reconnectAttempts: reconnectAttempts + 1,
-                            error: `Connection failed. Retrying... (${reconnectAttempts + 1}/${maxReconnectAttempts})`
-                        });
-                        setTimeout(()=>{
-                            const { url } = get();
-                            get().connect(url);
-                        }, get().reconnectDelay);
-                    } else {
-                        set({
-                            status: 'error',
-                            error: error.message
-                        });
-                    }
+                    set({
+                        status: 'error',
+                        error: `Ошибка: ${error.message}`
+                    });
+                // RosClient handles reconnect internally
                 }
             });
             set({
@@ -330,7 +341,10 @@ const useRosStore = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_mod
             newClient.connect();
         },
         disconnect: ()=>{
-            const { client } = get();
+            const { client, heartbeatInterval } = get();
+            if (heartbeatInterval) {
+                clearInterval(heartbeatInterval);
+            }
             if (client) {
                 client.disconnect();
             }
@@ -340,7 +354,10 @@ const useRosStore = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_mod
                 topics: [],
                 services: [],
                 nodes: [],
-                reconnectAttempts: 0
+                heartbeatInterval: null,
+                watchdogConnected: false,
+                eStopConfirmed: false,
+                activeController: 'none'
             });
         },
         setStatus: (status)=>set({
@@ -359,26 +376,141 @@ const useRosStore = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_mod
                 nodes
             }),
         updateMessage: (topic, message)=>{
-            set((state)=>({
+            // Direct mutation + shallow notify — avoids O(N) spread on every message
+            const state = get();
+            state.lastMessage[topic] = message;
+            state.messageCount[topic] = (state.messageCount[topic] || 0) + 1;
+            // Only trigger re-render every 10th message to reduce overhead
+            if (state.messageCount[topic] % 10 === 0) {
+                set({
                     lastMessage: {
-                        ...state.lastMessage,
-                        [topic]: message
+                        ...state.lastMessage
                     },
                     messageCount: {
-                        ...state.messageCount,
-                        [topic]: (state.messageCount[topic] || 0) + 1
+                        ...state.messageCount
                     }
-                }));
+                });
+            }
         },
         clearError: ()=>set({
                 error: null
             }),
-        setAutoReconnect: (enabled)=>set({
-                autoReconnect: enabled
+        // ======== E-STOP ========
+        activateEStop: ()=>{
+            const { client, status } = get();
+            set({
+                eStopActive: true,
+                activeController: 'none'
+            });
+            if (client && status === 'connected') {
+                // Send E-Stop to watchdog node
+                client.publish('/emergency_stop', 'std_msgs/Bool', {
+                    data: true
+                });
+                // Also send zero velocity directly as immediate backup
+                client.publish('/cmd_vel', 'geometry_msgs/Twist', {
+                    linear: {
+                        x: 0,
+                        y: 0,
+                        z: 0
+                    },
+                    angular: {
+                        x: 0,
+                        y: 0,
+                        z: 0
+                    }
+                });
+                client.publish('/cmd_vel_raw', 'geometry_msgs/Twist', {
+                    linear: {
+                        x: 0,
+                        y: 0,
+                        z: 0
+                    },
+                    angular: {
+                        x: 0,
+                        y: 0,
+                        z: 0
+                    }
+                });
+            }
+        },
+        releaseEStop: ()=>{
+            const { client, status } = get();
+            set({
+                eStopActive: false,
+                eStopConfirmed: false
+            });
+            if (client && status === 'connected') {
+                client.publish('/emergency_stop', 'std_msgs/Bool', {
+                    data: false
+                });
+            }
+        },
+        setEStopConfirmed: (confirmed)=>set({
+                eStopConfirmed: confirmed
             }),
-        resetReconnectAttempts: ()=>set({
-                reconnectAttempts: 0
-            })
+        setWatchdogConnected: (connected)=>set({
+                watchdogConnected: connected
+            }),
+        // ======== CONTROLLER MULTIPLEXER ========
+        requestControl: (controller)=>{
+            const { eStopActive, activeController } = get();
+            // Cannot take control while E-Stop is active
+            if (eStopActive) return false;
+            // Already owned by this controller
+            if (activeController === controller) return true;
+            // Take control (steal from previous)
+            set({
+                activeController: controller
+            });
+            return true;
+        },
+        releaseControl: (controller)=>{
+            const { activeController } = get();
+            if (activeController === controller) {
+                set({
+                    activeController: 'none'
+                });
+                // Send stop when releasing control
+                const { client, status } = get();
+                if (client && status === 'connected') {
+                    client.publish('/cmd_vel_raw', 'geometry_msgs/Twist', {
+                        linear: {
+                            x: 0,
+                            y: 0,
+                            z: 0
+                        },
+                        angular: {
+                            x: 0,
+                            y: 0,
+                            z: 0
+                        }
+                    });
+                }
+            }
+        },
+        publishVelocity: (controller, linear, angular)=>{
+            const { client, status, eStopActive, activeController } = get();
+            // Block if E-Stop active
+            if (eStopActive) return false;
+            // Block if not the active controller
+            if (activeController !== controller) return false;
+            // Block if not connected
+            if (!client || status !== 'connected') return false;
+            client.publish('/cmd_vel_raw', 'geometry_msgs/Twist', {
+                linear: {
+                    x: linear,
+                    y: 0,
+                    z: 0
+                },
+                angular: {
+                    x: 0,
+                    y: 0,
+                    z: angular
+                }
+            });
+            return true;
+        }
     }));
 
 })()),
@@ -400,8 +532,6 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$components$2f$BatteryPanel$2
 var __TURBOPACK__imported__module__$5b$project$5d2f$components$2f$IMUPanel$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/components/IMUPanel.tsx [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$components$2f$VideoPlayer$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/components/VideoPlayer.tsx [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$components$2f$ThreeJSViewer$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/components/ThreeJSViewer.tsx [app-client] (ecmascript)");
-var __TURBOPACK__imported__module__$5b$project$5d2f$components$2f$MultiCamera$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/components/MultiCamera.tsx [app-client] (ecmascript)");
-var __TURBOPACK__imported__module__$5b$project$5d2f$components$2f$PointCloud3D$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/components/PointCloud3D.tsx [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$components$2f$NavigationMap$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/components/NavigationMap.tsx [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$components$2f$DiagnosticsPanel$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/components/DiagnosticsPanel.tsx [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$components$2f$RecordingPlayback$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/components/RecordingPlayback.tsx [app-client] (ecmascript)");
@@ -422,8 +552,6 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist
 ;
 var _s = __turbopack_refresh__.signature();
 'use client';
-;
-;
 ;
 ;
 ;
@@ -467,12 +595,12 @@ function Home() {
                                             className: "w-6 h-6 text-primary-foreground"
                                         }, void 0, false, {
                                             fileName: "[project]/app/page.tsx",
-                                            lineNumber: 38,
+                                            lineNumber: 37,
                                             columnNumber: 17
                                         }, this)
                                     }, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 37,
+                                        lineNumber: 36,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -482,7 +610,7 @@ function Home() {
                                                 children: "Управление роботом"
                                             }, void 0, false, {
                                                 fileName: "[project]/app/page.tsx",
-                                                lineNumber: 41,
+                                                lineNumber: 40,
                                                 columnNumber: 17
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -490,19 +618,19 @@ function Home() {
                                                 children: "Веб-платформа управления роботом"
                                             }, void 0, false, {
                                                 fileName: "[project]/app/page.tsx",
-                                                lineNumber: 42,
+                                                lineNumber: 41,
                                                 columnNumber: 17
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 40,
+                                        lineNumber: 39,
                                         columnNumber: 15
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 36,
+                                lineNumber: 35,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -522,24 +650,24 @@ function Home() {
                                                 className: "w-4 h-4"
                                             }, void 0, false, {
                                                 fileName: "[project]/app/page.tsx",
-                                                lineNumber: 59,
+                                                lineNumber: 58,
                                                 columnNumber: 17
                                             }, this),
                                             "RViz"
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 49,
+                                        lineNumber: 48,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$QuickFeatures$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["CameraScreenshot"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 62,
+                                        lineNumber: 61,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$QuickFeatures$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["SoundAlerts"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 63,
+                                        lineNumber: 62,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -548,34 +676,34 @@ function Home() {
                                             className: "w-5 h-5"
                                         }, void 0, false, {
                                             fileName: "[project]/app/page.tsx",
-                                            lineNumber: 65,
+                                            lineNumber: 64,
                                             columnNumber: 17
                                         }, this)
                                     }, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 64,
+                                        lineNumber: 63,
                                         columnNumber: 15
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 48,
+                                lineNumber: 47,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/app/page.tsx",
-                        lineNumber: 35,
+                        lineNumber: 34,
                         columnNumber: 11
                     }, this)
                 }, void 0, false, {
                     fileName: "[project]/app/page.tsx",
-                    lineNumber: 34,
+                    lineNumber: 33,
                     columnNumber: 9
                 }, this)
             }, void 0, false, {
                 fileName: "[project]/app/page.tsx",
-                lineNumber: 33,
+                lineNumber: 32,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -585,12 +713,12 @@ function Home() {
                         className: "mb-6",
                         children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$RosConnection$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["RosConnection"], {}, void 0, false, {
                             fileName: "[project]/app/page.tsx",
-                            lineNumber: 76,
+                            lineNumber: 75,
                             columnNumber: 11
                         }, this)
                     }, void 0, false, {
                         fileName: "[project]/app/page.tsx",
-                        lineNumber: 75,
+                        lineNumber: 74,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -604,14 +732,14 @@ function Home() {
                                         className: "w-4 h-4"
                                     }, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 86,
+                                        lineNumber: 85,
                                         columnNumber: 13
                                     }, this),
                                     "Визуализация"
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 81,
+                                lineNumber: 80,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -622,14 +750,14 @@ function Home() {
                                         className: "w-4 h-4"
                                     }, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 94,
+                                        lineNumber: 93,
                                         columnNumber: 13
                                     }, this),
                                     "Навигация"
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 89,
+                                lineNumber: 88,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -640,14 +768,14 @@ function Home() {
                                         className: "w-4 h-4"
                                     }, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 102,
+                                        lineNumber: 101,
                                         columnNumber: 13
                                     }, this),
                                     "Датчики"
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 97,
+                                lineNumber: 96,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -658,20 +786,20 @@ function Home() {
                                         className: "w-4 h-4"
                                     }, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 110,
+                                        lineNumber: 109,
                                         columnNumber: 13
                                     }, this),
                                     "Инспектор"
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 105,
+                                lineNumber: 104,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/app/page.tsx",
-                        lineNumber: 80,
+                        lineNumber: 79,
                         columnNumber: 9
                     }, this),
                     activeTab === 'visualization' && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -680,24 +808,14 @@ function Home() {
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                 className: "lg:col-span-2 space-y-6",
                                 children: [
-                                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$MultiCamera$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["MultiCamera"], {}, void 0, false, {
-                                        fileName: "[project]/app/page.tsx",
-                                        lineNumber: 121,
-                                        columnNumber: 15
-                                    }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$VideoPlayer$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["VideoPlayer"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 124,
+                                        lineNumber: 120,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$ThreeJSViewer$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ThreeJSViewer"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 127,
-                                        columnNumber: 15
-                                    }, this),
-                                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$PointCloud3D$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["PointCloud3D"], {}, void 0, false, {
-                                        fileName: "[project]/app/page.tsx",
-                                        lineNumber: 130,
+                                        lineNumber: 123,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -705,29 +823,29 @@ function Home() {
                                         children: [
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$OdometryPanel$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["OdometryPanel"], {}, void 0, false, {
                                                 fileName: "[project]/app/page.tsx",
-                                                lineNumber: 134,
+                                                lineNumber: 127,
                                                 columnNumber: 17
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$BatteryPanel$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["BatteryPanel"], {}, void 0, false, {
                                                 fileName: "[project]/app/page.tsx",
-                                                lineNumber: 135,
+                                                lineNumber: 128,
                                                 columnNumber: 17
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 133,
+                                        lineNumber: 126,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$IMUPanel$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["IMUPanel"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 139,
+                                        lineNumber: 132,
                                         columnNumber: 15
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 119,
+                                lineNumber: 118,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -735,17 +853,17 @@ function Home() {
                                 children: [
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$EmergencyStop$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["EmergencyStop"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 145,
+                                        lineNumber: 138,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$QuickFeatures$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["SpeedProfiles"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 148,
+                                        lineNumber: 141,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$ObstacleWarning$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ObstacleWarning"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 151,
+                                        lineNumber: 144,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -753,45 +871,45 @@ function Home() {
                                         children: [
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$KeyboardTeleop$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["KeyboardTeleop"], {}, void 0, false, {
                                                 fileName: "[project]/app/page.tsx",
-                                                lineNumber: 155,
+                                                lineNumber: 148,
                                                 columnNumber: 17
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$VirtualJoystick$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["VirtualJoystick"], {}, void 0, false, {
                                                 fileName: "[project]/app/page.tsx",
-                                                lineNumber: 156,
+                                                lineNumber: 149,
                                                 columnNumber: 17
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$GamepadTeleop$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["GamepadTeleop"], {}, void 0, false, {
                                                 fileName: "[project]/app/page.tsx",
-                                                lineNumber: 157,
+                                                lineNumber: 150,
                                                 columnNumber: 17
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 154,
+                                        lineNumber: 147,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$QuickFeatures$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["StatisticsPanel"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 161,
+                                        lineNumber: 154,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$TopicMonitor$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["TopicMonitor"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 164,
+                                        lineNumber: 157,
                                         columnNumber: 15
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 143,
+                                lineNumber: 136,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/app/page.tsx",
-                        lineNumber: 117,
+                        lineNumber: 116,
                         columnNumber: 11
                     }, this),
                     activeTab === 'navigation' && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -801,12 +919,12 @@ function Home() {
                                 className: "lg:col-span-2",
                                 children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$NavigationMap$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["NavigationMap"], {}, void 0, false, {
                                     fileName: "[project]/app/page.tsx",
-                                    lineNumber: 173,
+                                    lineNumber: 166,
                                     columnNumber: 15
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 172,
+                                lineNumber: 165,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -814,24 +932,24 @@ function Home() {
                                 children: [
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$MissionPlanner$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["MissionPlanner"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 178,
+                                        lineNumber: 171,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$RecordingPlayback$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["RecordingPlayback"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 181,
+                                        lineNumber: 174,
                                         columnNumber: 15
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 177,
+                                lineNumber: 170,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/app/page.tsx",
-                        lineNumber: 170,
+                        lineNumber: 163,
                         columnNumber: 11
                     }, this),
                     activeTab === 'sensors' && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -839,7 +957,7 @@ function Home() {
                         children: [
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$RealtimePlot$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["RealtimePlot"], {}, void 0, false, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 189,
+                                lineNumber: 182,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -847,52 +965,52 @@ function Home() {
                                 children: [
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$OdometryPanel$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["OdometryPanel"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 193,
+                                        lineNumber: 186,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$BatteryPanel$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["BatteryPanel"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 194,
+                                        lineNumber: 187,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$IMUPanel$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["IMUPanel"], {}, void 0, false, {
                                         fileName: "[project]/app/page.tsx",
-                                        lineNumber: 195,
+                                        lineNumber: 188,
                                         columnNumber: 15
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 192,
+                                lineNumber: 185,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$DiagnosticsPanel$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["DiagnosticsPanel"], {}, void 0, false, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 199,
+                                lineNumber: 192,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/app/page.tsx",
-                        lineNumber: 187,
+                        lineNumber: 180,
                         columnNumber: 11
                     }, this),
                     activeTab === 'diagnostics' && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                         className: "space-y-6",
                         children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$TopicInspector$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["TopicInspector"], {}, void 0, false, {
                             fileName: "[project]/app/page.tsx",
-                            lineNumber: 206,
+                            lineNumber: 199,
                             columnNumber: 13
                         }, this)
                     }, void 0, false, {
                         fileName: "[project]/app/page.tsx",
-                        lineNumber: 204,
+                        lineNumber: 197,
                         columnNumber: 11
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/app/page.tsx",
-                lineNumber: 73,
+                lineNumber: 72,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("footer", {
@@ -906,36 +1024,36 @@ function Home() {
                                 children: "Платформа управления роботом v0.4.0"
                             }, void 0, false, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 215,
+                                lineNumber: 208,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
                                 children: "WheelTec ROS"
                             }, void 0, false, {
                                 fileName: "[project]/app/page.tsx",
-                                lineNumber: 216,
+                                lineNumber: 209,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/app/page.tsx",
-                        lineNumber: 214,
+                        lineNumber: 207,
                         columnNumber: 11
                     }, this)
                 }, void 0, false, {
                     fileName: "[project]/app/page.tsx",
-                    lineNumber: 213,
+                    lineNumber: 206,
                     columnNumber: 9
                 }, this)
             }, void 0, false, {
                 fileName: "[project]/app/page.tsx",
-                lineNumber: 212,
+                lineNumber: 205,
                 columnNumber: 7
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/app/page.tsx",
-        lineNumber: 31,
+        lineNumber: 30,
         columnNumber: 5
     }, this);
 }

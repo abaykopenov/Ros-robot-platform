@@ -157,7 +157,7 @@ export function VideoPlayer() {
     if (status !== 'connected' || !mainContainerRef.current) return;
 
     const timer = setTimeout(() => {
-      const topic = CAMERA_MODES.find(m => m.id === mainCamera)?.topic || CAMERA_MODES[0].topic;
+      const topic = getEffectiveTopic(mainCamera);
       const url = `${videoServerBase}/stream?topic=${topic}&type=mjpeg&quality=${quality}&width=640&height=480`;
       setIsLoading(true);
       createImg(
@@ -173,11 +173,10 @@ export function VideoPlayer() {
   }, [quality]);
 
   const handleRefresh = () => {
-    // Force restart both streams
-    setMainCamera(prev => prev); // Trigger re-render
     if (status === 'connected' && mainContainerRef.current) {
-      const topic = mainMode.topic;
+      const topic = getEffectiveTopic(mainCamera);
       const url = `${videoServerBase}/stream?topic=${topic}&type=mjpeg&quality=${quality}&width=640&height=480&_=${Date.now()}`;
+      setIsLoading(true);
       createImg(
         mainContainerRef.current, mainImgRef, url,
         'w-full h-full object-contain',
@@ -186,7 +185,7 @@ export function VideoPlayer() {
       );
     }
     if (status === 'connected' && showPip && pipContainerRef.current) {
-      const topic = pipMode.topic;
+      const topic = getEffectiveTopic(pipCamera);
       const url = `${videoServerBase}/stream?topic=${topic}&type=mjpeg&quality=20&width=320&height=240&_=${Date.now()}`;
       createImg(pipContainerRef.current, pipImgRef, url, 'w-full h-full object-cover rounded');
     }

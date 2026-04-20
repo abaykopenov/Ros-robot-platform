@@ -1,132 +1,200 @@
 'use client';
 
-import { useRef, useMemo, useState, useEffect } from 'react';
+import { useRef, useMemo, useState, useEffect, useCallback } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Grid } from '@react-three/drei';
 import * as THREE from 'three';
 import { useRosStore } from '@/store/ros-store';
 import { cn } from '@/lib/utils';
-import { 
-  Box, 
-  Layers, 
-  Settings, 
-  Eye, 
+import {
+  Box,
+  Layers,
+  Eye,
   EyeOff,
   Rotate3D,
   Maximize2,
-  Minimize2
+  Minimize2,
+  Zap,
+  CircleDot,
+  Palette,
 } from 'lucide-react';
 
+// ═══════════════════════════════════════════════════
+// Standalone fullscreen-capable 3D point cloud viewer
+// Subscribes to /pointcloud_json and renders points
+// with beautiful shader-based glow effects
+// ═══════════════════════════════════════════════════
+
 interface PointCloudData {
-  points: Float32Array;
-  colors: Float32Array;
+  positions: Float32Array;
   count: number;
 }
 
-// Облако точек Component
-function PointCloudVisualization({ 
-  points, 
-  colors, 
-  decimation = 1 
-}: { 
-  points: Float32Array; 
-  colors: Float32Array;
-  decimation: number;
-}) {
-  const meshRef = useRef<THREE.Points>(null);
-  
-  const geometry = useMemo(() => {
-    const geometry = new THREE.BufferGeometry();
-    
-    // Apply decimation (skip points)
-    const decimatedCount = Math.floor(points.length / 3 / decimation);
-    const decimatedPoints = new Float32Array(decimatedCount * 3);
-    const decimatedColors = new Float32Array(decimatedCount * 3);
-    
-    for (let i = 0; i < decimatedCount; i++) {
-      const srcIdx = i * decimation * 3;
-      decimatedPoints[i * 3] = points[srcIdx];
-      decimatedPoints[i * 3 + 1] = points[srcIdx + 1];
-      decimatedPoints[i * 3 + 2] = points[srcIdx + 2];
-      
-      decimatedColors[i * 3] = colors[srcIdx];
-      decimatedColors[i * 3 + 1] = colors[srcIdx + 1];
-      decimatedColors[i * 3 + 2] = colors[srcIdx + 2];
-    }
-    
-    geometry.setAttribute('position', new THREE.BufferAttribute(decimatedPoints, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(decimatedColors, 3));
-    
-    return geometry;
-  }, [points, colors, decimation]);
+// Shader for beautiful glowing points
+const VERTEX_SHADER = `
+  attribute vec3 aColor;
+  varying vec3 vColor;
+  uniform float uSize;
 
-  const material = useMemo(() => {
-    return new THREE.PointsMaterial({
-      size: 0.02,
-      vertexColors: true,
-      sizeAttenuation: true,
-    });
-  }, []);
+  void main() {
+    vColor = aColor;
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+    gl_PointSize = uSize * (250.0 / max(-mvPos.z, 0.1));
+    gl_PointSize = clamp(gl_PointSize, 1.0, 48.0);
+  }
+`;
 
-  return (
-    <points ref={meshRef} geometry={geometry} material={material} />
-  );
+const FRAGMENT_SHADER = `
+  varying vec3 vColor;
+  uniform float uTime;
+
+  void main() {
+    vec2 c = gl_PointCoord - 0.5;
+    float d = length(c);
+    if (d > 0.5) discard;
+    
+    float alpha = 1.0 - smoothstep(0.0, 0.5, d);
+    float glow = exp(-d * d * 6.0);
+    vec3 col = vColor * (1.0 + glow * 0.4);
+    
+    gl_FragColor = vec4(col, alpha * 0.85);
+  }
+`;
+
+type ColorScheme = 'plasma' | 'ocean' | 'fire';
+
+const PALETTES: Record<ColorScheme, [number, number, number][]> = {
+  plasma: [
+    [0.05, 0.03, 0.53], [0.49, 0.02, 0.65],
+    [0.80, 0.18, 0.49], [0.98, 0.50, 0.20], [0.94, 0.97, 0.13],
+  ],
+  ocean: [
+    [0.00, 0.05, 0.15], [0.02, 0.20, 0.45],
+    [0.05, 0.45, 0.65], [0.20, 0.75, 0.80], [0.70, 0.95, 0.98],
+  ],
+  fire: [
+    [0.07, 0.02, 0.02], [0.50, 0.05, 0.00],
+    [0.85, 0.20, 0.00], [1.00, 0.55, 0.00], [1.00, 0.95, 0.50],
+  ],
+};
+
+function lerpPalette(pal: [number, number, number][], t: number): [number, number, number] {
+  const tc = Math.max(0, Math.min(1, t));
+  const segs = pal.length - 1;
+  const idx = tc * segs;
+  const i = Math.min(Math.floor(idx), segs - 1);
+  const f = idx - i;
+  return [
+    pal[i][0] + (pal[i + 1][0] - pal[i][0]) * f,
+    pal[i][1] + (pal[i + 1][1] - pal[i][1]) * f,
+    pal[i][2] + (pal[i + 1][2] - pal[i][2]) * f,
+  ];
 }
 
-// Scene Component
-function Scene({ 
-  pointCloud, 
-  showPointCloud, 
-  showGrid, 
-  decimation 
-}: { 
-  pointCloud: PointCloudData | null;
-  showPointCloud: boolean;
+// Point cloud visualization component
+function PointCloudMesh({
+  data,
+  colorScheme,
+  pointSize,
+}: {
+  data: PointCloudData;
+  colorScheme: ColorScheme;
+  pointSize: number;
+}) {
+  const ref = useRef<THREE.Points>(null);
+  const timeRef = useRef(0);
+
+  const { geometry, material } = useMemo(() => {
+    const count = data.count;
+    const colors = new Float32Array(count * 3);
+    const pal = PALETTES[colorScheme];
+
+    for (let i = 0; i < count; i++) {
+      const y = data.positions[i * 3 + 1]; // height
+      const t = Math.max(0, Math.min(1, (y + 0.1) / 1.6));
+      const [r, g, b] = lerpPalette(pal, t);
+      colors[i * 3] = r;
+      colors[i * 3 + 1] = g;
+      colors[i * 3 + 2] = b;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: VERTEX_SHADER,
+      fragmentShader: FRAGMENT_SHADER,
+      uniforms: {
+        uSize: { value: pointSize },
+        uTime: { value: 0 },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    return { geometry: geo, material: mat };
+  }, [data, colorScheme, pointSize]);
+
+  useFrame((_, dt) => {
+    timeRef.current += dt;
+    if (material.uniforms) {
+      material.uniforms.uTime.value = timeRef.current;
+    }
+  });
+
+  return <points ref={ref} geometry={geometry} material={material} />;
+}
+
+// Scene component
+function Scene({
+  data,
+  showGrid,
+  colorScheme,
+  pointSize,
+}: {
+  data: PointCloudData | null;
   showGrid: boolean;
-  decimation: number;
+  colorScheme: ColorScheme;
+  pointSize: number;
 }) {
   return (
     <>
-      {/* Lighting */}
-      <ambientLight intensity={0.5} />
-      <directionalLight position={[10, 10, 5]} intensity={1} />
+      <ambientLight intensity={0.3} />
+      <directionalLight position={[10, 10, 5]} intensity={0.6} />
+      <hemisphereLight args={['#1a1a3e', '#000', 0.2]} />
 
-      {/* Grid */}
       {showGrid && (
         <Grid
           position={[0, 0, 0]}
           args={[20, 20]}
           cellSize={0.5}
-          cellThickness={0.5}
-          cellColor="#6b7280"
+          cellThickness={0.3}
+          cellColor="#1a1a3e"
           sectionSize={2}
-          sectionThickness={1}
-          sectionColor="#374151"
-          fadeDistance={25}
-          fadeStrength={1}
+          sectionThickness={0.5}
+          sectionColor="#2a2a5e"
+          fadeDistance={20}
           infiniteGrid
         />
       )}
 
-      {/* Облако точек */}
-      {showPointCloud && pointCloud && (
-        <PointCloudVisualization 
-          points={pointCloud.points} 
-          colors={pointCloud.colors}
-          decimation={decimation}
-        />
+      {data && data.count > 0 && (
+        <PointCloudMesh data={data} colorScheme={colorScheme} pointSize={pointSize} />
       )}
 
-      {/* Coordinate Frame */}
       <axesHelper args={[1]} />
 
-      {/* Camera Controls */}
       <OrbitControls
         enablePan={true}
         enableZoom={true}
         enableRotate={true}
         minDistance={0.5}
         maxDistance={50}
+        enableDamping
+        dampingFactor={0.08}
       />
     </>
   );
@@ -137,65 +205,46 @@ export function PointCloud3D() {
   const [pointCloud, setPointCloud] = useState<PointCloudData | null>(null);
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [showPointCloud, setShowPointCloud] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
-  const [decimation, setDecimation] = useState(2);
-  const [colorMode, setColorMode] = useState<'height' | 'intensity' | 'rgb'>('height');
+  const [colorScheme, setColorScheme] = useState<ColorScheme>('plasma');
+  const [pointSize, setPointSize] = useState(0.8);
   const [pointCount, setPointCount] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Subscribe to point cloud topic
+  // Subscribe to real point cloud data
   useEffect(() => {
     if (!client || status !== 'connected') {
       setIsSubscribed(false);
       return;
     }
 
-    // For demo, generate synthetic point cloud
-    const interval = setInterval(() => {
-      const numPoints = 10000;
-      const points = new Float32Array(numPoints * 3);
-      const colors = new Float32Array(numPoints * 3);
-      
-      for (let i = 0; i < numPoints; i++) {
-        // Generate points in a sphere around robot
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-        const r = 2 + Math.random() * 3;
-        
-        points[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-        points[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-        points[i * 3 + 2] = r * Math.cos(phi);
-        
-        // Color based on height
-        if (colorMode === 'height') {
-          const normalizedHeight = (points[i * 3 + 2] + 2) / 4;
-          colors[i * 3] = normalizedHeight;
-          colors[i * 3 + 1] = 1 - normalizedHeight;
-          colors[i * 3 + 2] = 0.5;
-        } else if (colorMode === 'intensity') {
-          const intensity = Math.random();
-          colors[i * 3] = intensity;
-          colors[i * 3 + 1] = intensity;
-          colors[i * 3 + 2] = intensity;
-        } else {
-          colors[i * 3] = Math.random();
-          colors[i * 3 + 1] = Math.random();
-          colors[i * 3 + 2] = Math.random();
+    client.subscribe('/pointcloud_json', 'std_msgs/String', (msg: unknown) => {
+      try {
+        const data = JSON.parse((msg as { data: string }).data);
+        if (!data.x || !data.y || !data.z) return;
+
+        const n = data.n || data.x.length;
+        const positions = new Float32Array(n * 3);
+
+        for (let i = 0; i < n; i++) {
+          // ROS: x=forward, y=left, z=up → Three.js: x=x, y=z(up), z=-y
+          positions[i * 3] = data.x[i];
+          positions[i * 3 + 1] = data.z[i];
+          positions[i * 3 + 2] = -data.y[i];
         }
-      }
-      
-      setPointCloud({ points, colors, count: numPoints });
-      setPointCount(numPoints);
-    }, 200);
+
+        setPointCloud({ positions, count: n });
+        setPointCount(n);
+      } catch (e) {}
+    });
 
     setIsSubscribed(true);
 
     return () => {
-      clearInterval(interval);
+      client.unsubscribe('/pointcloud_json');
       setIsSubscribed(false);
     };
-  }, [client, status, colorMode]);
+  }, [client, status]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -211,143 +260,149 @@ export function PointCloud3D() {
     <div
       ref={containerRef}
       className={cn(
-        "border rounded-lg bg-card overflow-hidden",
-        isFullscreen && "fixed inset-0 z-50 rounded-none"
+        'border rounded-xl bg-card overflow-hidden shadow-lg',
+        isFullscreen && 'fixed inset-0 z-50 rounded-none'
       )}
     >
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-border">
-        <div className="flex items-center gap-2">
-          <Box className="w-5 h-5 text-primary" />
-          <h2 className="font-semibold">3D Облако точек</h2>
-          {isSubscribed && pointCloud && (
-            <span className="ml-auto text-xs text-green-500 flex items-center gap-1">
-              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-              {(pointCount / decimation).toLocaleString()} points
-            </span>
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+        <div className="flex items-center gap-3">
+          <div className="p-1.5 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-lg">
+            <Box className="w-4 h-4 text-white" />
+          </div>
+          <div>
+            <h2 className="font-bold text-sm">3D Облако точек</h2>
+            <p className="text-[10px] text-muted-foreground">sensor_msgs/PointCloud2</p>
+          </div>
+          {isSubscribed && pointCount > 0 && (
+            <div className="flex items-center gap-1.5 ml-2 px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-full">
+              <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
+              <span className="text-[10px] font-medium text-emerald-400">
+                {pointCount.toLocaleString()} pts
+              </span>
+            </div>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setShowPointCloud(!showPointCloud)}
-            className={cn(
-              "p-2 rounded-md transition-colors",
-              showPointCloud ? "bg-primary text-primary-foreground" : "hover:bg-accent"
-            )}
-            title={showPointCloud ? 'Hide Облако точек' : 'Show Облако точек'}
-          >
-            {showPointCloud ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-          </button>
+        <div className="flex items-center gap-1">
+          {/* Color scheme toggle */}
+          {(['plasma', 'ocean', 'fire'] as const).map((scheme) => (
+            <button
+              key={scheme}
+              onClick={() => setColorScheme(scheme)}
+              className={cn(
+                'px-2 py-1 rounded-md text-[10px] font-medium transition-all',
+                colorScheme === scheme
+                  ? 'bg-violet-500/20 text-violet-300 ring-1 ring-violet-500/30'
+                  : 'hover:bg-accent text-muted-foreground'
+              )}
+            >
+              {scheme === 'plasma' ? '🔮' : scheme === 'ocean' ? '🌊' : '🔥'}
+            </button>
+          ))}
+
+          <div className="w-px h-5 bg-border mx-1" />
 
           <button
             onClick={() => setShowGrid(!showGrid)}
             className={cn(
-              "p-2 rounded-md transition-colors",
-              showGrid ? "bg-primary text-primary-foreground" : "hover:bg-accent"
+              'p-1.5 rounded-md transition-colors',
+              showGrid ? 'bg-violet-500/20 text-violet-400' : 'hover:bg-accent text-muted-foreground'
             )}
-            title={showGrid ? 'Hide Grid' : 'Show Grid'}
           >
             <Layers className="w-4 h-4" />
           </button>
 
           <button
             onClick={toggleFullscreen}
-            className="p-2 hover:bg-accent rounded-md transition-colors"
-            title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+            className="p-1.5 hover:bg-accent rounded-md transition-colors text-muted-foreground"
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
-      {/* Settings */}
-      <div className="p-3 border-b border-border bg-muted/30 flex items-center gap-4 flex-wrap">
+      {/* Settings bar */}
+      <div className="px-4 py-2 border-b border-border bg-muted/30 flex items-center gap-4 flex-wrap">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Прореживание:</span>
-          <select
-            value={decimation}
-            onChange={(e) => setDecimation(parseInt(e.target.value))}
-            className="px-2 py-1 bg-background border rounded text-sm"
-          >
-            <option value={1}>1:1 (All points)</option>
-            <option value={2}>1:2 (50%)</option>
-            <option value={4}>1:4 (25%)</option>
-            <option value={10}>1:10 (10%)</option>
-          </select>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Цвет:</span>
-          <select
-            value={colorMode}
-            onChange={(e) => setColorMode(e.target.value as 'height' | 'intensity' | 'rgb')}
-            className="px-2 py-1 bg-background border rounded text-sm"
-          >
-            <option value="height">By Height</option>
-            <option value="intensity">By Intensity</option>
-            <option value="rgb">RGB</option>
-          </select>
+          <CircleDot className="w-3 h-3 text-muted-foreground" />
+          <span className="text-[10px] text-muted-foreground">Размер:</span>
+          <input
+            type="range"
+            min="0.2"
+            max="3.0"
+            step="0.1"
+            value={pointSize}
+            onChange={(e) => setPointSize(parseFloat(e.target.value))}
+            className="w-20 h-1 accent-violet-500"
+          />
+          <span className="text-[10px] font-mono text-muted-foreground">{pointSize.toFixed(1)}</span>
         </div>
 
         {pointCloud && (
-          <div className="text-xs text-muted-foreground">
-            Точки: {(pointCloud.count / decimation).toLocaleString()} / {pointCloud.count.toLocaleString()}
+          <div className="text-[10px] text-muted-foreground ml-auto">
+            Точек: <span className="font-mono text-white">{pointCount.toLocaleString()}</span>
           </div>
         )}
       </div>
 
       {/* 3D Canvas */}
-      <div className={cn("relative", isFullscreen ? "h-[calc(100vh-140px)]" : "aspect-video")}>
+      <div className={cn('relative', isFullscreen ? 'h-[calc(100vh-110px)]' : 'aspect-video')}>
         {status !== 'connected' ? (
-          <div className="absolute inset-0 flex items-center justify-center bg-muted">
-            <div className="text-center">
-              <Box className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
-              <p className="text-muted-foreground text-sm">
-                Подключитесь к ROS для облака точек
-              </p>
+          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-[#0a0a1a] to-[#0f0f2e]">
+            <div className="text-center space-y-3">
+              <div className="relative mx-auto w-16 h-16">
+                <div className="absolute inset-0 rounded-full bg-cyan-500/10 animate-ping" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Box className="w-8 h-8 text-cyan-400" />
+                </div>
+              </div>
+              <p className="text-muted-foreground text-sm">Подключитесь к ROS</p>
+              <p className="text-muted-foreground/50 text-xs">для облака точек</p>
             </div>
           </div>
         ) : !pointCloud ? (
-          <div className="absolute inset-0 flex items-center justify-center bg-muted">
-            <div className="text-center">
-              <Rotate3D className="w-12 h-12 text-muted-foreground mx-auto mb-2 animate-spin" />
-              <p className="text-muted-foreground text-sm">
-                Ожидание облака точек data...
-              </p>
+          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-[#0a0a1a] to-[#0f0f2e]">
+            <div className="text-center space-y-3">
+              <Rotate3D className="w-10 h-10 text-cyan-400 mx-auto animate-spin" />
+              <p className="text-muted-foreground text-sm">Ожидание данных...</p>
+              <p className="text-muted-foreground/50 text-xs font-mono">/pointcloud_json</p>
             </div>
           </div>
         ) : (
           <Canvas
-            camera={{ position: [5, 5, 5], fov: 60 }}
-            gl={{ antialias: true, alpha: false }}
-            style={{ background: '#111827' }}
+            camera={{ position: [5, 5, 5], fov: 50 }}
+            gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
+            style={{ background: 'linear-gradient(180deg, #0a0a1a 0%, #0f0f2e 100%)' }}
+            dpr={[1, 1.5]}
           >
-            <Scene 
-              pointCloud={pointCloud}
-              showPointCloud={showPointCloud}
+            <Scene
+              data={pointCloud}
               showGrid={showGrid}
-              decimation={decimation}
+              colorScheme={colorScheme}
+              pointSize={pointSize}
             />
           </Canvas>
         )}
 
-        {/* Info Overlay */}
-        <div className="absolute bottom-4 left-4 bg-black/70 text-white px-3 py-2 rounded-md text-xs">
-          <div>3D облако точек</div>
-          <div className="text-muted-foreground">
-            {colorMode} coloring • {decimation}:1 decimation
+        {/* Color gradient legend */}
+        <div className="absolute bottom-3 left-3 bg-black/60 backdrop-blur-sm text-white px-3 py-2 rounded-lg text-[10px] border border-white/5">
+          <div className="flex items-center gap-1.5 mb-1">
+            <Zap className="w-3 h-3 text-cyan-400" />
+            <span className="font-bold">По высоте</span>
           </div>
-        </div>
-      </div>
-
-      {/* Footer */}
-      <div className="p-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-        <div>
-          Topic: <span className="font-mono">/velodyne_points</span> or <span className="font-mono">/camera/depth/color/points</span>
-        </div>
-        <div>
-          Format: sensor_msgs/PointCloud2
+          <div
+            className="h-1.5 rounded-full w-28"
+            style={{
+              background: `linear-gradient(to right, ${PALETTES[colorScheme]
+                .map(([r, g, b]) => `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)})`)
+                .join(', ')})`,
+            }}
+          />
+          <div className="flex justify-between text-muted-foreground w-28 mt-0.5">
+            <span>-0.1m</span>
+            <span>1.5m</span>
+          </div>
         </div>
       </div>
     </div>

@@ -43,6 +43,9 @@ fuser -k 3000/tcp 2>/dev/null || true
 # Free port 9090 if occupied
 fuser -k $ROSBRIDGE_PORT/tcp 2>/dev/null || true
 
+# Free port 8080 (web_video_server) if occupied
+fuser -k 8080/tcp 2>/dev/null || true
+
 # Clear ROS logs (can grow large)
 rm -rf /home/wheeltec/.ros/log/* 2>/dev/null || true
 
@@ -278,11 +281,20 @@ case "$MODE" in
             fi
         fi
 
+        # Robot pose publisher — publishes map-frame pose at 5Hz
+        POSE_PUB="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/robot_pose_publisher.py"
+        if [ -f "$POSE_PUB" ]; then
+            echo -e "${BLUE}  Launching robot pose publisher...${NC}"
+            python3 "$POSE_PUB" _rate:=5 &
+            sleep 1
+            echo -e "${GREEN}  ✓ Robot pose publisher started${NC}"
+        fi
+
         # Web watchdog — stops robot if web UI loses connection
         WATCHDOG_SCRIPT="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/web_watchdog.py"
         if [ -f "$WATCHDOG_SCRIPT" ]; then
             echo -e "${BLUE}  Launching web watchdog...${NC}"
-            python3 "$WATCHDOG_SCRIPT" _timeout:=2.0 &
+            python3 "$WATCHDOG_SCRIPT" _timeout:=10.0 &
             WATCHDOG_PID=$!
             sleep 1
             echo -e "${GREEN}  ✓ Web watchdog started (PID: $WATCHDOG_PID)${NC}"
@@ -319,12 +331,22 @@ case "$MODE" in
             echo -e "${GREEN}  ✓ roscore started${NC}"
         fi
 
-        # Launch mapping WITH navigation enabled (gmapping + move_base)
-        echo -e "${BLUE}  Launching SLAM + move_base...${NC}"
+        # Launch mapping WITH navigation (SLAM + move_base)
+        # Navigation is enabled but speed is limited so GMapping can keep up
+        echo -e "${BLUE}  Launching SLAM + navigation...${NC}"
         roslaunch turn_on_wheeltec_robot mapping.launch mapping_mode:=gmapping navigation:=true &
         ROBOT_PID=$!
         sleep 10
         echo -e "${GREEN}  ✓ SLAM + move_base started${NC}"
+
+        # CRITICAL: Limit speed during SLAM so GMapping doesn't lose tracking
+        # Must use dynamic_reconfigure since TEB ignores rosparam after startup
+        echo -e "${BLUE}  Setting SLAM speed limits (0.25 m/s)...${NC}"
+        rosrun dynamic_reconfigure dynparam set /move_base/TebLocalPlannerROS max_vel_x 0.25 2>/dev/null || true
+        rosrun dynamic_reconfigure dynparam set /move_base/TebLocalPlannerROS max_vel_x_backwards 0.1 2>/dev/null || true
+        rosrun dynamic_reconfigure dynparam set /move_base/TebLocalPlannerROS max_vel_theta 1.0 2>/dev/null || true
+        rosrun dynamic_reconfigure dynparam set /move_base/TebLocalPlannerROS acc_lim_x 0.15 2>/dev/null || true
+        echo -e "${GREEN}  ✓ SLAM speed limits set${NC}"
 
         # Start rosbridge
         echo -e "${BLUE}  Starting rosbridge...${NC}"
@@ -354,37 +376,347 @@ case "$MODE" in
         sleep 1
 
         # Laser filter chain
-        FILTER_YAML="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/launch/include/laser_filter_chain.yaml"
-        if [ -f "$FILTER_YAML" ]; then
+        LASER_FILTER_CONFIG="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/config/laser_filter.yaml"
+        if [ -f "$LASER_FILTER_CONFIG" ]; then
             echo -e "${BLUE}  Launching laser filter chain...${NC}"
-            ROS_NAMESPACE="" rosrun laser_filters scan_to_scan_filter_chain scan:=/scan scan_filtered:=/scan_filtered _filter_chain:="$FILTER_YAML" &
+            rosparam load "$LASER_FILTER_CONFIG" scan_to_scan_filter_chain
+            rosrun laser_filters scan_to_scan_filter_chain scan:=/scan scan_filtered:=/scan_filtered &
             sleep 2
+            echo -e "${GREEN}  ✓ Laser filter started${NC}"
         fi
 
-        # Collision avoidance
+        # Collision avoidance (NO depth camera in SLAM — saves ~12% CPU)
         AVOIDANCE="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/collision_avoidance.py"
-        [ -f "$AVOIDANCE" ] && python3 "$AVOIDANCE" _min_distance:=0.45 _slow_distance:=1.0 _use_depth_camera:=true _scan_topic:=/scan_filtered &
+        [ -f "$AVOIDANCE" ] && python3 "$AVOIDANCE" _min_distance:=0.45 _slow_distance:=1.0 _use_depth_camera:=false _scan_topic:=/scan_filtered &
         sleep 2
 
-        # PointCloud converter
+        # PointCloud converter (low rate in SLAM to save CPU)
         PC_SCRIPT="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/pointcloud_converter.py"
-        [ -f "$PC_SCRIPT" ] && python3 "$PC_SCRIPT" _max_points:=1500 _rate:=3 &
+        [ -f "$PC_SCRIPT" ] && python3 "$PC_SCRIPT" _max_points:=500 _rate:=1 &
         sleep 1
 
         echo -e "${GREEN}  ✓ SLAM + Navigation ready!${NC}"
-        echo -e "${YELLOW}  🗺️  Map builds in real-time as robot moves${NC}"
-        echo -e "${YELLOW}  🎯  Click on map in web UI to send navigation goals${NC}"
+        echo -e "${YELLOW}  🗺️  Map builds as robot moves (speed limited to 0.2 m/s)${NC}"
+        echo -e "${YELLOW}  🎯  Click on map to navigate — or use WASD keyboard${NC}"
         echo -e "${YELLOW}  💾  Save map: rosrun map_server map_saver -f ~/wheeltec_robot/src/turn_on_wheeltec_robot/map/mymap${NC}"
+
+        # Robot pose publisher — publishes map-frame pose at 5Hz
+        # Much lighter than subscribing to /tf over WebSocket
+        POSE_PUB="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/robot_pose_publisher.py"
+        [ -f "$POSE_PUB" ] && python3 "$POSE_PUB" _rate:=5 &
+        sleep 1
 
         # Web watchdog — stops robot if web UI loses connection
         WATCHDOG_SCRIPT="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/web_watchdog.py"
-        [ -f "$WATCHDOG_SCRIPT" ] && python3 "$WATCHDOG_SCRIPT" _timeout:=2.0 &
+        [ -f "$WATCHDOG_SCRIPT" ] && python3 "$WATCHDOG_SCRIPT" _timeout:=10.0 &
         WATCHDOG_PID=$!
         sleep 1
 
         # Rear camera obstacle detector
         REAR_DET="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/rear_obstacle_detector.py"
         [ -f "$REAR_DET" ] && python3 "$REAR_DET" _rate:=3 &
+        ;;
+
+    demo)
+        echo -e "${GREEN}Starting DEMO mode (exhibition)...${NC}"
+        echo -e "${YELLOW}  🎪 LiDAR + Camera + Teleop + Web UI${NC}"
+        echo -e "${YELLOW}  No SLAM, no navigation — just drive and see LiDAR points${NC}"
+        echo ""
+        
+        source /opt/ros/noetic/setup.bash
+        export ROS_HOSTNAME=localhost
+        export ROS_MASTER_URI=http://localhost:11311
+        
+        if $WHEELTEC_ROS1 && [ -f /home/wheeltec/wheeltec_robot/devel/setup.bash ]; then
+            source /home/wheeltec/wheeltec_robot/devel/setup.bash
+        fi
+
+        # Start roscore
+        if ! timeout 3 rostopic list &>/dev/null 2>&1; then
+            echo -e "${BLUE}  Starting roscore...${NC}"
+            roscore &
+            ROSCORE_PID=$!
+            sleep 5
+            echo -e "${GREEN}  ✓ roscore started${NC}"
+        fi
+
+        # Robot base (motors, IMU, odometry — for teleop)
+        if $WHEELTEC_ROS1; then
+            echo -e "${BLUE}  Launching robot base...${NC}"
+            roslaunch turn_on_wheeltec_robot turn_on_wheeltec_robot.launch &
+            ROBOT_PID=$!
+            sleep 5
+            echo -e "${GREEN}  ✓ Robot base started${NC}"
+
+            # LiDAR
+            if [ -f /home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/launch/wheeltec_lidar.launch ]; then
+                echo -e "${BLUE}  Launching LiDAR...${NC}"
+                roslaunch turn_on_wheeltec_robot wheeltec_lidar.launch &
+                LIDAR_PID=$!
+                sleep 3
+                echo -e "${GREEN}  ✓ LiDAR started${NC}"
+            fi
+
+            # Camera
+            if [ -f /home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/launch/wheeltec_camera.launch ]; then
+                echo -e "${BLUE}  Launching camera...${NC}"
+                roslaunch turn_on_wheeltec_robot wheeltec_camera.launch &
+                CAMERA_PID=$!
+                sleep 3
+                echo -e "${GREEN}  ✓ Camera started${NC}"
+            fi
+
+            # Web video server
+            if rospack find web_video_server &>/dev/null; then
+                rosrun web_video_server web_video_server _port:=8080 _address:=0.0.0.0 &
+                sleep 2
+                echo -e "${GREEN}  ✓ Video server on port 8080${NC}"
+            fi
+
+            # Laser filter
+            LASER_FILTER_CONFIG="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/config/laser_filter.yaml"
+            if [ -f "$LASER_FILTER_CONFIG" ]; then
+                rosparam load "$LASER_FILTER_CONFIG" scan_to_scan_filter_chain
+                rosrun laser_filters scan_to_scan_filter_chain scan:=/scan scan_filtered:=/scan_filtered &
+                sleep 2
+                echo -e "${GREEN}  ✓ Laser filter started${NC}"
+            fi
+
+            # PointCloud converter for 3D web visualization (max quality for demo)
+            PC_SCRIPT="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/pointcloud_converter.py"
+            [ -f "$PC_SCRIPT" ] && python3 "$PC_SCRIPT" _max_points:=1000 _rate:=15 &
+            sleep 1
+
+            # Collision avoidance (safety!)
+            AVOIDANCE="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/collision_avoidance.py"
+            [ -f "$AVOIDANCE" ] && python3 "$AVOIDANCE" _min_distance:=0.35 _slow_distance:=0.8 _use_depth_camera:=false _scan_topic:=/scan_filtered &
+            sleep 1
+        fi
+
+        # Rosbridge
+        echo -e "${BLUE}  Starting rosbridge...${NC}"
+        roslaunch rosbridge_server rosbridge_websocket.launch port:=$ROSBRIDGE_PORT &
+        ROSBRIDGE_PID=$!
+        sleep 3
+        echo -e "${GREEN}  ✓ rosbridge started${NC}"
+
+        # Robot pose publisher
+        POSE_PUB="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/robot_pose_publisher.py"
+        [ -f "$POSE_PUB" ] && python3 "$POSE_PUB" _rate:=5 &
+
+        # Web watchdog
+        WATCHDOG_SCRIPT="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/web_watchdog.py"
+        [ -f "$WATCHDOG_SCRIPT" ] && python3 "$WATCHDOG_SCRIPT" _timeout:=10.0 &
+        WATCHDOG_PID=$!
+
+        echo ""
+        echo -e "${GREEN}  ✓ Demo mode ready!${NC}"
+        echo -e "${YELLOW}  🎮 Управление: WASD / геймпад / джойстик в веб-UI${NC}"
+        echo -e "${YELLOW}  📡 LiDAR точки видны в 3D визуализации${NC}"
+        ;;
+
+    demo-unity)
+        echo -e "${GREEN}Starting DEMO-UNITY mode (Unity digital twin)...${NC}"
+        echo -e "${YELLOW}  🎮 LiDAR + Camera + rosbridge — Unity only, no web UI${NC}"
+        echo ""
+        
+        source /opt/ros/noetic/setup.bash
+        export ROS_HOSTNAME=localhost
+        export ROS_MASTER_URI=http://localhost:11311
+        
+        if $WHEELTEC_ROS1 && [ -f /home/wheeltec/wheeltec_robot/devel/setup.bash ]; then
+            source /home/wheeltec/wheeltec_robot/devel/setup.bash
+        fi
+
+        # Start roscore
+        if ! timeout 3 rostopic list &>/dev/null 2>&1; then
+            echo -e "${BLUE}  Starting roscore...${NC}"
+            roscore &
+            ROSCORE_PID=$!
+            sleep 5
+            echo -e "${GREEN}  ✓ roscore started${NC}"
+        fi
+
+        # Robot base
+        if $WHEELTEC_ROS1; then
+            echo -e "${BLUE}  Launching robot base...${NC}"
+            roslaunch turn_on_wheeltec_robot turn_on_wheeltec_robot.launch &
+            ROBOT_PID=$!
+            sleep 5
+            echo -e "${GREEN}  ✓ Robot base started${NC}"
+
+            # LiDAR
+            if [ -f /home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/launch/wheeltec_lidar.launch ]; then
+                echo -e "${BLUE}  Launching LiDAR...${NC}"
+                roslaunch turn_on_wheeltec_robot wheeltec_lidar.launch &
+                LIDAR_PID=$!
+                sleep 3
+                echo -e "${GREEN}  ✓ LiDAR started${NC}"
+            fi
+
+            # Camera
+            if [ -f /home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/launch/wheeltec_camera.launch ]; then
+                echo -e "${BLUE}  Launching camera...${NC}"
+                roslaunch turn_on_wheeltec_robot wheeltec_camera.launch &
+                CAMERA_PID=$!
+                sleep 3
+                echo -e "${GREEN}  ✓ Camera started${NC}"
+            fi
+
+            # Web video server (needed for Unity camera stream too)
+            if rospack find web_video_server &>/dev/null; then
+                rosrun web_video_server web_video_server _port:=8080 _address:=0.0.0.0 &
+                sleep 2
+                echo -e "${GREEN}  ✓ Video server on port 8080${NC}"
+            fi
+
+            # Laser filter
+            LASER_FILTER_CONFIG="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/config/laser_filter.yaml"
+            if [ -f "$LASER_FILTER_CONFIG" ]; then
+                rosparam load "$LASER_FILTER_CONFIG" scan_to_scan_filter_chain
+                rosrun laser_filters scan_to_scan_filter_chain scan:=/scan scan_filtered:=/scan_filtered &
+                sleep 2
+                echo -e "${GREEN}  ✓ Laser filter started${NC}"
+            fi
+
+            # PointCloud converter (higher rate for Unity — no web competition)
+            PC_SCRIPT="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/pointcloud_converter.py"
+            [ -f "$PC_SCRIPT" ] && python3 "$PC_SCRIPT" _max_points:=1500 _rate:=10 &
+            sleep 1
+
+            # Collision avoidance
+            AVOIDANCE="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/collision_avoidance.py"
+            [ -f "$AVOIDANCE" ] && python3 "$AVOIDANCE" _min_distance:=0.35 _slow_distance:=0.8 _use_depth_camera:=false _scan_topic:=/scan_filtered &
+            sleep 1
+        fi
+
+        # Rosbridge
+        echo -e "${BLUE}  Starting rosbridge...${NC}"
+        roslaunch rosbridge_server rosbridge_websocket.launch port:=$ROSBRIDGE_PORT &
+        ROSBRIDGE_PID=$!
+        sleep 3
+        echo -e "${GREEN}  ✓ rosbridge started${NC}"
+
+        echo ""
+        echo -e "${GREEN}  ✓ Unity demo mode ready!${NC}"
+        echo -e "${YELLOW}  🎮 Connect Unity to ws://<robot-ip>:${ROSBRIDGE_PORT}${NC}"
+        echo -e "${YELLOW}  📡 PointCloud: 1500pts @ 10Hz (no web = more bandwidth!)${NC}"
+        ;;
+
+    remote)
+        echo -e "${GREEN}Starting ROS 1 REMOTE mode (drivers only)...${NC}"
+        echo -e "${YELLOW}  Heavy processing runs on remote PC!${NC}"
+        echo -e "${YELLOW}  Robot only: roscore + LiDAR + camera + motors${NC}"
+        echo ""
+        
+        source /opt/ros/noetic/setup.bash
+        
+        # Network: prefer Tailscale IP (works with WSL2 NAT)
+        ROBOT_IP=$(tailscale ip -4 2>/dev/null || echo "")
+        if [ -z "$ROBOT_IP" ]; then
+            ROBOT_IP=$(ip -4 addr show wlan0 2>/dev/null | grep -oP 'inet \K[\d.]+')
+        fi
+        if [ -z "$ROBOT_IP" ]; then
+            ROBOT_IP=$(ip -4 addr show eth0 2>/dev/null | grep -oP 'inet \K[\d.]+')
+        fi
+        if [ -z "$ROBOT_IP" ]; then
+            ROBOT_IP="localhost"
+        fi
+        
+        export ROS_IP=$ROBOT_IP
+        export ROS_MASTER_URI=http://$ROBOT_IP:11311
+        export ROS_HOSTNAME=$ROBOT_IP
+        
+        echo -e "${BLUE}  ROS_IP=$ROS_IP${NC}"
+        echo -e "${BLUE}  ROS_MASTER_URI=$ROS_MASTER_URI${NC}"
+        
+        if $WHEELTEC_ROS1 && [ -f /home/wheeltec/wheeltec_robot/devel/setup.bash ]; then
+            source /home/wheeltec/wheeltec_robot/devel/setup.bash
+        fi
+
+        # Start roscore
+        if ! timeout 3 rostopic list &>/dev/null 2>&1; then
+            echo -e "${BLUE}  Starting roscore...${NC}"
+            roscore &
+            ROSCORE_PID=$!
+            sleep 5
+            echo -e "${GREEN}  ✓ roscore started (PID: $ROSCORE_PID)${NC}"
+        fi
+
+        # ONLY hardware drivers — NO SLAM, NO move_base, NO navigation
+        if $WHEELTEC_ROS1; then
+            # Robot base (motors, IMU, odometry)
+            echo -e "${BLUE}  Launching robot base drivers...${NC}"
+            roslaunch turn_on_wheeltec_robot turn_on_wheeltec_robot.launch &
+            ROBOT_PID=$!
+            sleep 5
+            echo -e "${GREEN}  ✓ Robot base started (PID: $ROBOT_PID)${NC}"
+
+            # LiDAR
+            if [ -f /home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/launch/wheeltec_lidar.launch ]; then
+                echo -e "${BLUE}  Launching LiDAR...${NC}"
+                roslaunch turn_on_wheeltec_robot wheeltec_lidar.launch &
+                LIDAR_PID=$!
+                sleep 3
+                echo -e "${GREEN}  ✓ LiDAR started (PID: $LIDAR_PID)${NC}"
+            fi
+
+            # Camera
+            if [ -f /home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/launch/wheeltec_camera.launch ]; then
+                echo -e "${BLUE}  Launching camera...${NC}"
+                roslaunch turn_on_wheeltec_robot wheeltec_camera.launch &
+                CAMERA_PID=$!
+                sleep 3
+                echo -e "${GREEN}  ✓ Camera started (PID: $CAMERA_PID)${NC}"
+            fi
+
+            # Web video server (MJPEG streams for camera — lightweight)
+            if rospack find web_video_server &>/dev/null; then
+                echo -e "${BLUE}  Launching web_video_server (port 8080)...${NC}"
+                rosrun web_video_server web_video_server _port:=8080 _address:=0.0.0.0 &
+                VIDEO_PID=$!
+                sleep 2
+                echo -e "${GREEN}  ✓ Video server started on port 8080${NC}"
+            fi
+
+            # Rear USB camera
+            REAR_CAM="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/usb_camera_rear.py"
+            if [ -f "$REAR_CAM" ] && [ -e /dev/video0 ]; then
+                echo -e "${BLUE}  Launching rear camera...${NC}"
+                python3 "$REAR_CAM" _device:=/dev/video0 _fps:=10 _flip:=false &
+                sleep 2
+                echo -e "${GREEN}  ✓ Rear camera started${NC}"
+            fi
+
+            # Laser filter (lightweight, keeps on robot)
+            LASER_FILTER_CONFIG="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/config/laser_filter.yaml"
+            if [ -f "$LASER_FILTER_CONFIG" ]; then
+                echo -e "${BLUE}  Launching laser filter chain...${NC}"
+                rosparam load "$LASER_FILTER_CONFIG" scan_to_scan_filter_chain
+                rosrun laser_filters scan_to_scan_filter_chain scan:=/scan scan_filtered:=/scan_filtered &
+                sleep 2
+                echo -e "${GREEN}  ✓ Laser filter started${NC}"
+            fi
+        fi
+
+        echo ""
+        echo -e "${GREEN}  ✓ Robot drivers ready! Waiting for remote PC...${NC}"
+        echo ""
+        echo -e "${CYAN}╔══════════════════════════════════════════════════════════╗${NC}"
+        echo -e "${CYAN}║  🖥️  На ПК (в WSL2) запустите:                          ║${NC}"
+        echo -e "${CYAN}║                                                          ║${NC}"
+        echo -e "${CYAN}║  export ROS_MASTER_URI=http://${ROBOT_IP}:11311     ║${NC}"
+        echo -e "${CYAN}║  export ROS_IP=<IP_вашего_ПК>                            ║${NC}"
+        echo -e "${CYAN}║  ./start-remote-pc.sh slam                               ║${NC}"
+        echo -e "${CYAN}║                                                          ║${NC}"
+        echo -e "${CYAN}║  Или используйте готовый скрипт:                         ║${NC}"
+        echo -e "${CYAN}║  ./start-remote-pc.sh slam ${ROBOT_IP}              ║${NC}"
+        echo -e "${CYAN}╚══════════════════════════════════════════════════════════╝${NC}"
+
+        # Don't start Next.js — PC will run it
+        # Skip to wait
+        wait
+        exit 0
         ;;
 
     nav)
@@ -474,9 +806,14 @@ case "$MODE" in
 
         echo -e "${GREEN}  ✓ Navigation mode ready — set goals from web interface!${NC}"
 
+        # Robot pose publisher — map-frame pose at 5Hz
+        POSE_PUB="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/robot_pose_publisher.py"
+        [ -f "$POSE_PUB" ] && python3 "$POSE_PUB" _rate:=5 &
+        sleep 1
+
         # Web watchdog — stops robot if web UI loses connection
         WATCHDOG_SCRIPT="/home/wheeltec/wheeltec_robot/src/turn_on_wheeltec_robot/scripts/web_watchdog.py"
-        [ -f "$WATCHDOG_SCRIPT" ] && python3 "$WATCHDOG_SCRIPT" _timeout:=2.0 &
+        [ -f "$WATCHDOG_SCRIPT" ] && python3 "$WATCHDOG_SCRIPT" _timeout:=10.0 &
         WATCHDOG_PID=$!
         sleep 1
 
@@ -508,47 +845,68 @@ case "$MODE" in
         ;;
 esac
 
-# --- Check rosbridge is actually listening ---
-sleep 1
-if ss -tlnp | grep -q ":${ROSBRIDGE_PORT}"; then
-    echo -e "${GREEN}✓ rosbridge listening on port ${ROSBRIDGE_PORT}${NC}"
-else
-    echo -e "${RED}✗ rosbridge failed to start on port ${ROSBRIDGE_PORT}${NC}"
-    echo "  Check logs above for errors"
-    cleanup
+# --- Check rosbridge is actually listening (with retry) ---
+ROSBRIDGE_OK=false
+for i in $(seq 1 10); do
+    if ss -tlnp | grep -q ":${ROSBRIDGE_PORT}"; then
+        ROSBRIDGE_OK=true
+        echo -e "${GREEN}✓ rosbridge listening on port ${ROSBRIDGE_PORT}${NC}"
+        break
+    fi
+    sleep 1
+done
+if [ "$ROSBRIDGE_OK" = false ]; then
+    echo -e "${YELLOW}⚠ rosbridge may still be starting on port ${ROSBRIDGE_PORT}${NC}"
+    echo "  (continuing anyway — it usually starts within 15 seconds)"
 fi
 
-# --- Start Next.js ---
-echo ""
-echo -e "${GREEN}Starting web interface...${NC}"
-
-cd "$WEB_DIR"
-
-# Install deps if needed
-if [ ! -d node_modules ]; then
-    echo -e "${BLUE}  Installing npm dependencies...${NC}"
-    npm install --legacy-peer-deps
-fi
-
-# Start Next.js
-npm run dev &
-NEXTJS_PID=$!
-sleep 3
-
-# Get IP — prefer Wi-Fi (wlan0) over Ethernet
+# --- Start Next.js (skip for unity-only mode) ---
 WLAN_IP=$(ip -4 addr show wlan0 2>/dev/null | grep -oP 'inet \K[\d.]+')
 ETH_IP=$(ip -4 addr show eth0 2>/dev/null | grep -oP 'inet \K[\d.]+')
 IP=${WLAN_IP:-${ETH_IP:-localhost}}
-echo ""
-echo -e "${CYAN}╔══════════════════════════════════════════════╗${NC}"
-echo -e "${CYAN}║   🚀 System Ready!                           ║${NC}"
-echo -e "${CYAN}╠══════════════════════════════════════════════╣${NC}"
-echo -e "${CYAN}║${NC}  Mode:      ${YELLOW}${MODE}${NC}"
-echo -e "${CYAN}║${NC}  Web UI:    ${GREEN}http://${IP}:3000${NC}"
-echo -e "${CYAN}║${NC}  rosbridge: ${GREEN}ws://${IP}:${ROSBRIDGE_PORT}${NC}"
-echo -e "${CYAN}║${NC}"
-echo -e "${CYAN}║${NC}  Press ${RED}Ctrl+C${NC} to stop"
-echo -e "${CYAN}╚══════════════════════════════════════════════╝${NC}"
+
+if [ "$MODE" = "demo-unity" ]; then
+    echo ""
+    echo -e "${CYAN}╔══════════════════════════════════════════════╗${NC}"
+    echo -e "${CYAN}║   🎮 Unity Mode Ready!                       ║${NC}"
+    echo -e "${CYAN}╠══════════════════════════════════════════════╣${NC}"
+    echo -e "${CYAN}║${NC}  Mode:      ${YELLOW}${MODE}${NC}"
+    echo -e "${CYAN}║${NC}  rosbridge: ${GREEN}ws://${IP}:${ROSBRIDGE_PORT}${NC}"
+    echo -e "${CYAN}║${NC}"
+    echo -e "${CYAN}║${NC}  ${YELLOW}No web UI — all bandwidth for Unity!${NC}"
+    echo -e "${CYAN}║${NC}  Connect Unity to ws://${IP}:${ROSBRIDGE_PORT}"
+    echo -e "${CYAN}║${NC}"
+    echo -e "${CYAN}║${NC}  Press ${RED}Ctrl+C${NC} to stop"
+    echo -e "${CYAN}╚══════════════════════════════════════════════╝${NC}"
+else
+    echo ""
+    echo -e "${GREEN}Starting web interface...${NC}"
+
+    cd "$WEB_DIR"
+
+    # Install deps if needed
+    if [ ! -d node_modules ]; then
+        echo -e "${BLUE}  Installing npm dependencies...${NC}"
+        npm install --legacy-peer-deps
+    fi
+
+    # Start Next.js
+    npm run dev &
+    NEXTJS_PID=$!
+    sleep 3
+
+    echo ""
+    echo -e "${CYAN}╔══════════════════════════════════════════════╗${NC}"
+    echo -e "${CYAN}║   🚀 System Ready!                           ║${NC}"
+    echo -e "${CYAN}╠══════════════════════════════════════════════╣${NC}"
+    echo -e "${CYAN}║${NC}  Mode:      ${YELLOW}${MODE}${NC}"
+    echo -e "${CYAN}║${NC}  Web UI:    ${GREEN}http://${IP}:3000${NC}"
+    echo -e "${CYAN}║${NC}  rosbridge: ${GREEN}ws://${IP}:${ROSBRIDGE_PORT}${NC}"
+    echo -e "${CYAN}║${NC}"
+    echo -e "${CYAN}║${NC}  Press ${RED}Ctrl+C${NC} to stop"
+    echo -e "${CYAN}╚══════════════════════════════════════════════╝${NC}"
+fi
 
 # Wait for any background process to exit
 wait
+

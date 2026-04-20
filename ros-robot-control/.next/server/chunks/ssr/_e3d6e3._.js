@@ -14,8 +14,8 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$roslib$2f$sr
 ;
 // Default throttle rates (ms) per topic pattern
 const THROTTLE_RATES = {
-    '/scan': 200,
-    '/scan_filtered': 200,
+    '/scan': 0,
+    '/scan_filtered': 0,
     '/odom': 100,
     '/imu': 200,
     '/PowerVoltage': 2000,
@@ -26,7 +26,7 @@ const THROTTLE_RATES = {
     '/map': 5000,
     '/plan': 1000,
     '/global_costmap': 2000,
-    '/pointcloud_json': 500,
+    '/pointcloud_json': 0,
     '/move_base/status': 1000
 };
 function getThrottleRate(topicName) {

@@ -14,8 +14,8 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$roslib$2f$sr
 ;
 // Default throttle rates (ms) per topic pattern
 const THROTTLE_RATES = {
-    '/scan': 200,
-    '/scan_filtered': 200,
+    '/scan': 0,
+    '/scan_filtered': 0,
     '/odom': 100,
     '/imu': 200,
     '/PowerVoltage': 2000,
@@ -26,7 +26,7 @@ const THROTTLE_RATES = {
     '/map': 5000,
     '/plan': 1000,
     '/global_costmap': 2000,
-    '/pointcloud_json': 500,
+    '/pointcloud_json': 0,
     '/move_base/status': 1000
 };
 function getThrottleRate(topicName) {
@@ -593,7 +593,7 @@ function RosConnection() {
                         className: "flex items-center gap-2",
                         children: [
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(Icon, {
-                                className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])("w-5 h-5", config.color, config.spin && "animate-spin")
+                                className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])("w-5 h-5", config.color, 'spin' in config && config.spin && "animate-spin")
                             }, void 0, false, {
                                 fileName: "[project]/components/RosConnection.tsx",
                                 lineNumber: 82,
@@ -975,13 +975,13 @@ function TopicMonitor() {
                                 lineNumber: 99,
                                 columnNumber: 15
                             }, this),
-                            selectedTopic === topic.name && lastMessage[topic.name] && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                            selectedTopic === topic.name && !!lastMessage[topic.name] && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                 className: "mt-2 p-2 bg-background/50 rounded text-[10px] font-mono overflow-x-auto",
                                 children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("pre", {
                                     className: "whitespace-pre-wrap break-all",
                                     children: [
-                                        JSON.stringify(lastMessage[topic.name], null, 2).slice(0, 200),
-                                        JSON.stringify(lastMessage[topic.name]).length > 200 && '...'
+                                        String(JSON.stringify(lastMessage[topic.name], null, 2)).slice(0, 200),
+                                        String(JSON.stringify(lastMessage[topic.name])).length > 200 ? '...' : ''
                                     ]
                                 }, void 0, true, {
                                     fileName: "[project]/components/TopicMonitor.tsx",
@@ -1660,12 +1660,20 @@ function VirtualJoystick() {
     const onTouchEnd = ()=>{
         handleEnd();
     };
+    // Keep position in ref for the rAF loop to read without re-creating the effect
+    const positionRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(position);
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
+        positionRef.current = position;
+    }, [
+        position
+    ]);
     // Publish velocity on position change
     (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
         if (isDragging) {
             // Use requestAnimationFrame for smooth publishing
             const publish = ()=>{
-                publishVelocity(position.x, position.y);
+                const pos = positionRef.current;
+                publishVelocity(pos.x, pos.y);
                 animationFrameRef.current = requestAnimationFrame(publish);
             };
             animationFrameRef.current = requestAnimationFrame(publish);
@@ -1677,7 +1685,6 @@ function VirtualJoystick() {
         };
     }, [
         isDragging,
-        position,
         publishVelocity
     ]);
     // Calculate indicator position for display
@@ -1704,7 +1711,7 @@ function VirtualJoystick() {
                             className: "w-5 h-5 text-primary"
                         }, void 0, false, {
                             fileName: "[project]/components/VirtualJoystick.tsx",
-                            lineNumber: 172,
+                            lineNumber: 177,
                             columnNumber: 11
                         }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
@@ -1712,18 +1719,18 @@ function VirtualJoystick() {
                             children: "Виртуальный джойстик"
                         }, void 0, false, {
                             fileName: "[project]/components/VirtualJoystick.tsx",
-                            lineNumber: 173,
+                            lineNumber: 178,
                             columnNumber: 11
                         }, this)
                     ]
                 }, void 0, true, {
                     fileName: "[project]/components/VirtualJoystick.tsx",
-                    lineNumber: 171,
+                    lineNumber: 176,
                     columnNumber: 9
                 }, this)
             }, void 0, false, {
                 fileName: "[project]/components/VirtualJoystick.tsx",
-                lineNumber: 170,
+                lineNumber: 175,
                 columnNumber: 7
             }, this),
             status !== 'connected' ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1731,7 +1738,7 @@ function VirtualJoystick() {
                 children: "Подключитесь к ROS для управления"
             }, void 0, false, {
                 fileName: "[project]/components/VirtualJoystick.tsx",
-                lineNumber: 178,
+                lineNumber: 183,
                 columnNumber: 9
             }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Fragment"], {
                 children: [
@@ -1746,7 +1753,7 @@ function VirtualJoystick() {
                                         children: "Linear:"
                                     }, void 0, false, {
                                         fileName: "[project]/components/VirtualJoystick.tsx",
-                                        lineNumber: 186,
+                                        lineNumber: 191,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -1762,7 +1769,7 @@ function VirtualJoystick() {
                                         className: "flex-1 h-1 bg-muted rounded-lg appearance-none cursor-pointer"
                                     }, void 0, false, {
                                         fileName: "[project]/components/VirtualJoystick.tsx",
-                                        lineNumber: 187,
+                                        lineNumber: 192,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1770,13 +1777,13 @@ function VirtualJoystick() {
                                         children: maxSpeed.linear.toFixed(1)
                                     }, void 0, false, {
                                         fileName: "[project]/components/VirtualJoystick.tsx",
-                                        lineNumber: 196,
+                                        lineNumber: 201,
                                         columnNumber: 15
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 185,
+                                lineNumber: 190,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1787,7 +1794,7 @@ function VirtualJoystick() {
                                         children: "Angular:"
                                     }, void 0, false, {
                                         fileName: "[project]/components/VirtualJoystick.tsx",
-                                        lineNumber: 199,
+                                        lineNumber: 204,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -1803,7 +1810,7 @@ function VirtualJoystick() {
                                         className: "flex-1 h-1 bg-muted rounded-lg appearance-none cursor-pointer"
                                     }, void 0, false, {
                                         fileName: "[project]/components/VirtualJoystick.tsx",
-                                        lineNumber: 200,
+                                        lineNumber: 205,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1811,19 +1818,19 @@ function VirtualJoystick() {
                                         children: maxSpeed.angular.toFixed(1)
                                     }, void 0, false, {
                                         fileName: "[project]/components/VirtualJoystick.tsx",
-                                        lineNumber: 209,
+                                        lineNumber: 214,
                                         columnNumber: 15
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 198,
+                                lineNumber: 203,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/VirtualJoystick.tsx",
-                        lineNumber: 184,
+                        lineNumber: 189,
                         columnNumber: 11
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1841,21 +1848,21 @@ function VirtualJoystick() {
                                 className: "absolute w-40 h-40 border-2 border-border rounded-full opacity-50"
                             }, void 0, false, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 230,
+                                lineNumber: 235,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                 className: "absolute w-24 h-24 border border-border rounded-full opacity-30"
                             }, void 0, false, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 231,
+                                lineNumber: 236,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                 className: "absolute w-2 h-2 bg-border rounded-full"
                             }, void 0, false, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 234,
+                                lineNumber: 239,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1867,12 +1874,12 @@ function VirtualJoystick() {
                                     className: "w-6 h-6 bg-primary-foreground rounded-full opacity-50"
                                 }, void 0, false, {
                                     fileName: "[project]/components/VirtualJoystick.tsx",
-                                    lineNumber: 247,
+                                    lineNumber: 252,
                                     columnNumber: 15
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 237,
+                                lineNumber: 242,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1880,7 +1887,7 @@ function VirtualJoystick() {
                                 children: "Вперёд"
                             }, void 0, false, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 251,
+                                lineNumber: 256,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1888,7 +1895,7 @@ function VirtualJoystick() {
                                 children: "Назад"
                             }, void 0, false, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 252,
+                                lineNumber: 257,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1896,7 +1903,7 @@ function VirtualJoystick() {
                                 children: "Влево"
                             }, void 0, false, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 253,
+                                lineNumber: 258,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1904,13 +1911,13 @@ function VirtualJoystick() {
                                 children: "Вправо"
                             }, void 0, false, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 254,
+                                lineNumber: 259,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/VirtualJoystick.tsx",
-                        lineNumber: 214,
+                        lineNumber: 219,
                         columnNumber: 11
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1923,18 +1930,18 @@ function VirtualJoystick() {
                                     children: "● Active"
                                 }, void 0, false, {
                                     fileName: "[project]/components/VirtualJoystick.tsx",
-                                    lineNumber: 261,
+                                    lineNumber: 266,
                                     columnNumber: 17
                                 }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                     children: "Click and drag to move"
                                 }, void 0, false, {
                                     fileName: "[project]/components/VirtualJoystick.tsx",
-                                    lineNumber: 263,
+                                    lineNumber: 268,
                                     columnNumber: 17
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 259,
+                                lineNumber: 264,
                                 columnNumber: 13
                             }, this),
                             indicator && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1946,13 +1953,13 @@ function VirtualJoystick() {
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 267,
+                                lineNumber: 272,
                                 columnNumber: 15
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/VirtualJoystick.tsx",
-                        lineNumber: 258,
+                        lineNumber: 263,
                         columnNumber: 11
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1962,27 +1969,27 @@ function VirtualJoystick() {
                                 children: "• Drag to control robot movement"
                             }, void 0, false, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 275,
+                                lineNumber: 280,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
                                 children: "• Distance from center = speed"
                             }, void 0, false, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 276,
+                                lineNumber: 281,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
                                 children: "• Release to stop"
                             }, void 0, false, {
                                 fileName: "[project]/components/VirtualJoystick.tsx",
-                                lineNumber: 277,
+                                lineNumber: 282,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/VirtualJoystick.tsx",
-                        lineNumber: 274,
+                        lineNumber: 279,
                         columnNumber: 11
                     }, this)
                 ]
@@ -1990,11 +1997,11 @@ function VirtualJoystick() {
         ]
     }, void 0, true, {
         fileName: "[project]/components/VirtualJoystick.tsx",
-        lineNumber: 169,
+        lineNumber: 174,
         columnNumber: 5
     }, this);
 }
-_s(VirtualJoystick, "FJA82P8ZtXhnr+XPATZh8GkZdAA=", false, function() {
+_s(VirtualJoystick, "lGHZYOqOS2nvx7esy9/TUP7mwXk=", false, function() {
     return [
         __TURBOPACK__imported__module__$5b$project$5d2f$store$2f$ros$2d$store$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRosStore"]
     ];
@@ -2590,9 +2597,13 @@ function EmergencyStop() {
                     }
                 });
             }
-            // Keep sending until watchdog confirms
+            // Single interval — check confirmed state each tick
+            let tickCount = 0;
             eStopIntervalRef.current = setInterval(()=>{
                 const { client: c, eStopConfirmed: confirmed } = __TURBOPACK__imported__module__$5b$project$5d2f$store$2f$ros$2d$store$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRosStore"].getState();
+                tickCount++;
+                // If confirmed by watchdog, only send every 5th tick (~1Hz instead of 5Hz)
+                if (confirmed && tickCount % 5 !== 0) return;
                 if (c) {
                     c.publish('/emergency_stop', 'std_msgs/Bool', {
                         data: true
@@ -2609,27 +2620,6 @@ function EmergencyStop() {
                             z: 0
                         }
                     });
-                }
-                // If confirmed, slow down to 1Hz
-                if (confirmed && eStopIntervalRef.current) {
-                    clearInterval(eStopIntervalRef.current);
-                    eStopIntervalRef.current = setInterval(()=>{
-                        const { client: c2 } = __TURBOPACK__imported__module__$5b$project$5d2f$store$2f$ros$2d$store$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRosStore"].getState();
-                        if (c2) {
-                            c2.publish('/cmd_vel', 'geometry_msgs/Twist', {
-                                linear: {
-                                    x: 0,
-                                    y: 0,
-                                    z: 0
-                                },
-                                angular: {
-                                    x: 0,
-                                    y: 0,
-                                    z: 0
-                                }
-                            });
-                        }
-                    }, 1000);
                 }
             }, 200);
         }
@@ -2684,7 +2674,7 @@ function EmergencyStop() {
                             className: "w-5 h-5 text-primary"
                         }, void 0, false, {
                             fileName: "[project]/components/EmergencyStop.tsx",
-                            lineNumber: 109,
+                            lineNumber: 102,
                             columnNumber: 11
                         }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
@@ -2692,13 +2682,13 @@ function EmergencyStop() {
                             children: "Экстренная остановка"
                         }, void 0, false, {
                             fileName: "[project]/components/EmergencyStop.tsx",
-                            lineNumber: 110,
+                            lineNumber: 103,
                             columnNumber: 11
                         }, this)
                     ]
                 }, void 0, true, {
                     fileName: "[project]/components/EmergencyStop.tsx",
-                    lineNumber: 108,
+                    lineNumber: 101,
                     columnNumber: 9
                 }, this),
                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2706,13 +2696,13 @@ function EmergencyStop() {
                     children: "Подключитесь к ROS для включения E-Stop"
                 }, void 0, false, {
                     fileName: "[project]/components/EmergencyStop.tsx",
-                    lineNumber: 112,
+                    lineNumber: 105,
                     columnNumber: 9
                 }, this)
             ]
         }, void 0, true, {
             fileName: "[project]/components/EmergencyStop.tsx",
-            lineNumber: 107,
+            lineNumber: 100,
             columnNumber: 7
         }, this);
     }
@@ -2726,7 +2716,7 @@ function EmergencyStop() {
                         className: "w-5 h-5 text-primary"
                     }, void 0, false, {
                         fileName: "[project]/components/EmergencyStop.tsx",
-                        lineNumber: 122,
+                        lineNumber: 115,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
@@ -2734,13 +2724,13 @@ function EmergencyStop() {
                         children: "Экстренная остановка"
                     }, void 0, false, {
                         fileName: "[project]/components/EmergencyStop.tsx",
-                        lineNumber: 123,
+                        lineNumber: 116,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/EmergencyStop.tsx",
-                lineNumber: 121,
+                lineNumber: 114,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -2752,14 +2742,14 @@ function EmergencyStop() {
                             className: "w-8 h-8"
                         }, void 0, false, {
                             fileName: "[project]/components/EmergencyStop.tsx",
-                            lineNumber: 139,
+                            lineNumber: 132,
                             columnNumber: 13
                         }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                             children: "СТОП АКТИВЕН"
                         }, void 0, false, {
                             fileName: "[project]/components/EmergencyStop.tsx",
-                            lineNumber: 140,
+                            lineNumber: 133,
                             columnNumber: 13
                         }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -2767,7 +2757,7 @@ function EmergencyStop() {
                             children: "Нажмите для сброса"
                         }, void 0, false, {
                             fileName: "[project]/components/EmergencyStop.tsx",
-                            lineNumber: 141,
+                            lineNumber: 134,
                             columnNumber: 13
                         }, this)
                     ]
@@ -2777,14 +2767,14 @@ function EmergencyStop() {
                             className: "w-8 h-8"
                         }, void 0, false, {
                             fileName: "[project]/components/EmergencyStop.tsx",
-                            lineNumber: 147,
+                            lineNumber: 140,
                             columnNumber: 13
                         }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                             children: "Экстренная остановка"
                         }, void 0, false, {
                             fileName: "[project]/components/EmergencyStop.tsx",
-                            lineNumber: 148,
+                            lineNumber: 141,
                             columnNumber: 13
                         }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -2792,14 +2782,14 @@ function EmergencyStop() {
                             children: "Пробел — быстрая остановка"
                         }, void 0, false, {
                             fileName: "[project]/components/EmergencyStop.tsx",
-                            lineNumber: 149,
+                            lineNumber: 142,
                             columnNumber: 13
                         }, this)
                     ]
                 }, void 0, true)
             }, void 0, false, {
                 fileName: "[project]/components/EmergencyStop.tsx",
-                lineNumber: 127,
+                lineNumber: 120,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2812,7 +2802,7 @@ function EmergencyStop() {
                                 className: "w-5 h-5 text-red-500"
                             }, void 0, false, {
                                 fileName: "[project]/components/EmergencyStop.tsx",
-                                lineNumber: 166,
+                                lineNumber: 159,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2822,7 +2812,7 @@ function EmergencyStop() {
                                         children: "Робот остановлен"
                                     }, void 0, false, {
                                         fileName: "[project]/components/EmergencyStop.tsx",
-                                        lineNumber: 168,
+                                        lineNumber: 161,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -2830,13 +2820,13 @@ function EmergencyStop() {
                                         children: eStopConfirmed ? '✅ Подтверждено watchdog' : '⏳ Ожидание подтверждения от робота...'
                                     }, void 0, false, {
                                         fileName: "[project]/components/EmergencyStop.tsx",
-                                        lineNumber: 169,
+                                        lineNumber: 162,
                                         columnNumber: 17
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/EmergencyStop.tsx",
-                                lineNumber: 167,
+                                lineNumber: 160,
                                 columnNumber: 15
                             }, this)
                         ]
@@ -2846,7 +2836,7 @@ function EmergencyStop() {
                                 className: "w-5 h-5 text-green-500"
                             }, void 0, false, {
                                 fileName: "[project]/components/EmergencyStop.tsx",
-                                lineNumber: 179,
+                                lineNumber: 172,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2856,7 +2846,7 @@ function EmergencyStop() {
                                         children: "Система активна"
                                     }, void 0, false, {
                                         fileName: "[project]/components/EmergencyStop.tsx",
-                                        lineNumber: 181,
+                                        lineNumber: 174,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -2864,25 +2854,25 @@ function EmergencyStop() {
                                         children: "Робот готов к управлению"
                                     }, void 0, false, {
                                         fileName: "[project]/components/EmergencyStop.tsx",
-                                        lineNumber: 182,
+                                        lineNumber: 175,
                                         columnNumber: 17
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/EmergencyStop.tsx",
-                                lineNumber: 180,
+                                lineNumber: 173,
                                 columnNumber: 15
                             }, this)
                         ]
                     }, void 0, true)
                 }, void 0, false, {
                     fileName: "[project]/components/EmergencyStop.tsx",
-                    lineNumber: 163,
+                    lineNumber: 156,
                     columnNumber: 9
                 }, this)
             }, void 0, false, {
                 fileName: "[project]/components/EmergencyStop.tsx",
-                lineNumber: 157,
+                lineNumber: 150,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2893,14 +2883,14 @@ function EmergencyStop() {
                             className: "w-3.5 h-3.5"
                         }, void 0, false, {
                             fileName: "[project]/components/EmergencyStop.tsx",
-                            lineNumber: 200,
+                            lineNumber: 193,
                             columnNumber: 13
                         }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                             children: "Watchdog активен — робот под защитой"
                         }, void 0, false, {
                             fileName: "[project]/components/EmergencyStop.tsx",
-                            lineNumber: 201,
+                            lineNumber: 194,
                             columnNumber: 13
                         }, this)
                     ]
@@ -2910,21 +2900,21 @@ function EmergencyStop() {
                             className: "w-3.5 h-3.5"
                         }, void 0, false, {
                             fileName: "[project]/components/EmergencyStop.tsx",
-                            lineNumber: 205,
+                            lineNumber: 198,
                             columnNumber: 13
                         }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                             children: "Watchdog не обнаружен — heartbeat не активен"
                         }, void 0, false, {
                             fileName: "[project]/components/EmergencyStop.tsx",
-                            lineNumber: 206,
+                            lineNumber: 199,
                             columnNumber: 13
                         }, this)
                     ]
                 }, void 0, true)
             }, void 0, false, {
                 fileName: "[project]/components/EmergencyStop.tsx",
-                lineNumber: 192,
+                lineNumber: 185,
                 columnNumber: 7
             }, this),
             activeController !== 'none' && !eStopActive && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2935,13 +2925,13 @@ function EmergencyStop() {
                         children: activeController === 'keyboard' ? 'Клавиатура' : activeController === 'gamepad' ? 'Геймпад' : activeController === 'joystick' ? 'Джойстик' : activeController === 'navigation' ? 'Навигация' : activeController
                     }, void 0, false, {
                         fileName: "[project]/components/EmergencyStop.tsx",
-                        lineNumber: 214,
+                        lineNumber: 207,
                         columnNumber: 35
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/EmergencyStop.tsx",
-                lineNumber: 213,
+                lineNumber: 206,
                 columnNumber: 9
             }, this),
             showConfirm && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2952,7 +2942,7 @@ function EmergencyStop() {
                         children: "Вы уверены, что хотите снять экстренную остановку?"
                     }, void 0, false, {
                         fileName: "[project]/components/EmergencyStop.tsx",
-                        lineNumber: 226,
+                        lineNumber: 219,
                         columnNumber: 11
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2964,7 +2954,7 @@ function EmergencyStop() {
                                 children: "Да, снять"
                             }, void 0, false, {
                                 fileName: "[project]/components/EmergencyStop.tsx",
-                                lineNumber: 230,
+                                lineNumber: 223,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -2973,19 +2963,19 @@ function EmergencyStop() {
                                 children: "Отмена"
                             }, void 0, false, {
                                 fileName: "[project]/components/EmergencyStop.tsx",
-                                lineNumber: 236,
+                                lineNumber: 229,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/EmergencyStop.tsx",
-                        lineNumber: 229,
+                        lineNumber: 222,
                         columnNumber: 11
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/EmergencyStop.tsx",
-                lineNumber: 225,
+                lineNumber: 218,
                 columnNumber: 9
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2998,40 +2988,40 @@ function EmergencyStop() {
                                 children: "Пробел"
                             }, void 0, false, {
                                 fileName: "[project]/components/EmergencyStop.tsx",
-                                lineNumber: 248,
+                                lineNumber: 241,
                                 columnNumber: 14
                             }, this),
                             " — мгновенная остановка"
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/EmergencyStop.tsx",
-                        lineNumber: 248,
+                        lineNumber: 241,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
                         children: "• Нажмите кнопку для остановки/сброса"
                     }, void 0, false, {
                         fileName: "[project]/components/EmergencyStop.tsx",
-                        lineNumber: 249,
+                        lineNumber: 242,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
                         children: "• Подтверждение требуется для возобновления"
                     }, void 0, false, {
                         fileName: "[project]/components/EmergencyStop.tsx",
-                        lineNumber: 250,
+                        lineNumber: 243,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/EmergencyStop.tsx",
-                lineNumber: 247,
+                lineNumber: 240,
                 columnNumber: 7
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/components/EmergencyStop.tsx",
-        lineNumber: 120,
+        lineNumber: 113,
         columnNumber: 5
     }, this);
 }
@@ -4866,7 +4856,7 @@ function VideoPlayer() {
         }
         if (status !== 'connected' || !mainContainerRef.current) return;
         const timer = setTimeout(()=>{
-            const topic = CAMERA_MODES.find((m)=>m.id === mainCamera)?.topic || CAMERA_MODES[0].topic;
+            const topic = getEffectiveTopic(mainCamera);
             const url = `${videoServerBase}/stream?topic=${topic}&type=mjpeg&quality=${quality}&width=640&height=480`;
             setIsLoading(true);
             createImg(mainContainerRef.current, mainImgRef, url, 'w-full h-full object-contain', ()=>{
@@ -4883,11 +4873,10 @@ function VideoPlayer() {
         quality
     ]);
     const handleRefresh = ()=>{
-        // Force restart both streams
-        setMainCamera((prev)=>prev); // Trigger re-render
         if (status === 'connected' && mainContainerRef.current) {
-            const topic = mainMode.topic;
+            const topic = getEffectiveTopic(mainCamera);
             const url = `${videoServerBase}/stream?topic=${topic}&type=mjpeg&quality=${quality}&width=640&height=480&_=${Date.now()}`;
+            setIsLoading(true);
             createImg(mainContainerRef.current, mainImgRef, url, 'w-full h-full object-contain', ()=>{
                 setIsLoading(false);
                 setHasError(false);
@@ -4897,7 +4886,7 @@ function VideoPlayer() {
             });
         }
         if (status === 'connected' && showPip && pipContainerRef.current) {
-            const topic = pipMode.topic;
+            const topic = getEffectiveTopic(pipCamera);
             const url = `${videoServerBase}/stream?topic=${topic}&type=mjpeg&quality=20&width=320&height=240&_=${Date.now()}`;
             createImg(pipContainerRef.current, pipImgRef, url, 'w-full h-full object-cover rounded');
         }
@@ -4922,7 +4911,7 @@ function VideoPlayer() {
                                 className: "w-5 h-5 text-primary"
                             }, void 0, false, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 212,
+                                lineNumber: 211,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
@@ -4930,7 +4919,7 @@ function VideoPlayer() {
                                 children: "Камеры"
                             }, void 0, false, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 213,
+                                lineNumber: 212,
                                 columnNumber: 11
                             }, this),
                             status === 'connected' && !hasError && !isLoading && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -4940,20 +4929,20 @@ function VideoPlayer() {
                                         className: "w-2 h-2 bg-green-500 rounded-full animate-pulse"
                                     }, void 0, false, {
                                         fileName: "[project]/components/VideoPlayer.tsx",
-                                        lineNumber: 216,
+                                        lineNumber: 215,
                                         columnNumber: 15
                                     }, this),
                                     "LIVE"
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 215,
+                                lineNumber: 214,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/VideoPlayer.tsx",
-                        lineNumber: 211,
+                        lineNumber: 210,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4967,12 +4956,12 @@ function VideoPlayer() {
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/components/VideoPlayer.tsx",
-                                    lineNumber: 230,
+                                    lineNumber: 229,
                                     columnNumber: 13
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 222,
+                                lineNumber: 221,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -4983,12 +4972,12 @@ function VideoPlayer() {
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/components/VideoPlayer.tsx",
-                                    lineNumber: 233,
+                                    lineNumber: 232,
                                     columnNumber: 13
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 232,
+                                lineNumber: 231,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4998,7 +4987,7 @@ function VideoPlayer() {
                                         className: "w-3 h-3"
                                     }, void 0, false, {
                                         fileName: "[project]/components/VideoPlayer.tsx",
-                                        lineNumber: 236,
+                                        lineNumber: 235,
                                         columnNumber: 13
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -5008,13 +4997,13 @@ function VideoPlayer() {
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/components/VideoPlayer.tsx",
-                                        lineNumber: 237,
+                                        lineNumber: 236,
                                         columnNumber: 13
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 235,
+                                lineNumber: 234,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -5027,7 +5016,7 @@ function VideoPlayer() {
                                 className: "w-16 h-1 bg-muted rounded-lg appearance-none cursor-pointer"
                             }, void 0, false, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 239,
+                                lineNumber: 238,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -5037,30 +5026,30 @@ function VideoPlayer() {
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/components/VideoPlayer.tsx",
-                                    lineNumber: 248,
+                                    lineNumber: 247,
                                     columnNumber: 29
                                 }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$maximize$2d$2$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Maximize2$3e$__["Maximize2"], {
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/components/VideoPlayer.tsx",
-                                    lineNumber: 248,
+                                    lineNumber: 247,
                                     columnNumber: 65
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 244,
+                                lineNumber: 243,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/VideoPlayer.tsx",
-                        lineNumber: 221,
+                        lineNumber: 220,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/VideoPlayer.tsx",
-                lineNumber: 210,
+                lineNumber: 209,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5071,12 +5060,12 @@ function VideoPlayer() {
                         children: mode.label
                     }, mode.id, false, {
                         fileName: "[project]/components/VideoPlayer.tsx",
-                        lineNumber: 256,
+                        lineNumber: 255,
                         columnNumber: 11
                     }, this))
             }, void 0, false, {
                 fileName: "[project]/components/VideoPlayer.tsx",
-                lineNumber: 254,
+                lineNumber: 253,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5090,7 +5079,7 @@ function VideoPlayer() {
                                 className: "w-12 h-12 text-muted-foreground mx-auto mb-2"
                             }, void 0, false, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 279,
+                                lineNumber: 278,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -5098,18 +5087,18 @@ function VideoPlayer() {
                                 children: "Подключитесь к ROS"
                             }, void 0, false, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 280,
+                                lineNumber: 279,
                                 columnNumber: 15
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/VideoPlayer.tsx",
-                        lineNumber: 278,
+                        lineNumber: 277,
                         columnNumber: 13
                     }, this)
                 }, void 0, false, {
                     fileName: "[project]/components/VideoPlayer.tsx",
-                    lineNumber: 277,
+                    lineNumber: 276,
                     columnNumber: 11
                 }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Fragment"], {
                     children: [
@@ -5118,7 +5107,7 @@ function VideoPlayer() {
                             className: "w-full h-full"
                         }, void 0, false, {
                             fileName: "[project]/components/VideoPlayer.tsx",
-                            lineNumber: 286,
+                            lineNumber: 285,
                             columnNumber: 13
                         }, this),
                         showPip && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5131,7 +5120,7 @@ function VideoPlayer() {
                                     className: "w-full h-full"
                                 }, void 0, false, {
                                     fileName: "[project]/components/VideoPlayer.tsx",
-                                    lineNumber: 295,
+                                    lineNumber: 294,
                                     columnNumber: 17
                                 }, this),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5141,7 +5130,7 @@ function VideoPlayer() {
                                             children: pipMode.label
                                         }, void 0, false, {
                                             fileName: "[project]/components/VideoPlayer.tsx",
-                                            lineNumber: 297,
+                                            lineNumber: 296,
                                             columnNumber: 19
                                         }, this),
                                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("select", {
@@ -5158,18 +5147,18 @@ function VideoPlayer() {
                                                     children: m.description
                                                 }, m.id, false, {
                                                     fileName: "[project]/components/VideoPlayer.tsx",
-                                                    lineNumber: 305,
+                                                    lineNumber: 304,
                                                     columnNumber: 23
                                                 }, this))
                                         }, void 0, false, {
                                             fileName: "[project]/components/VideoPlayer.tsx",
-                                            lineNumber: 298,
+                                            lineNumber: 297,
                                             columnNumber: 19
                                         }, this)
                                     ]
                                 }, void 0, true, {
                                     fileName: "[project]/components/VideoPlayer.tsx",
-                                    lineNumber: 296,
+                                    lineNumber: 295,
                                     columnNumber: 17
                                 }, this),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5178,18 +5167,18 @@ function VideoPlayer() {
                                         className: "w-5 h-5 text-white"
                                     }, void 0, false, {
                                         fileName: "[project]/components/VideoPlayer.tsx",
-                                        lineNumber: 310,
+                                        lineNumber: 309,
                                         columnNumber: 19
                                     }, this)
                                 }, void 0, false, {
                                     fileName: "[project]/components/VideoPlayer.tsx",
-                                    lineNumber: 309,
+                                    lineNumber: 308,
                                     columnNumber: 17
                                 }, this)
                             ]
                         }, void 0, true, {
                             fileName: "[project]/components/VideoPlayer.tsx",
-                            lineNumber: 290,
+                            lineNumber: 289,
                             columnNumber: 15
                         }, this),
                         isLoading && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5201,7 +5190,7 @@ function VideoPlayer() {
                                         className: "w-8 h-8 mx-auto mb-2 animate-spin"
                                     }, void 0, false, {
                                         fileName: "[project]/components/VideoPlayer.tsx",
-                                        lineNumber: 319,
+                                        lineNumber: 318,
                                         columnNumber: 19
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -5213,18 +5202,18 @@ function VideoPlayer() {
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/components/VideoPlayer.tsx",
-                                        lineNumber: 320,
+                                        lineNumber: 319,
                                         columnNumber: 19
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 318,
+                                lineNumber: 317,
                                 columnNumber: 17
                             }, this)
                         }, void 0, false, {
                             fileName: "[project]/components/VideoPlayer.tsx",
-                            lineNumber: 317,
+                            lineNumber: 316,
                             columnNumber: 15
                         }, this),
                         hasError && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5236,7 +5225,7 @@ function VideoPlayer() {
                                         className: "w-10 h-10 mx-auto mb-2 text-red-400"
                                     }, void 0, false, {
                                         fileName: "[project]/components/VideoPlayer.tsx",
-                                        lineNumber: 329,
+                                        lineNumber: 328,
                                         columnNumber: 19
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -5244,7 +5233,7 @@ function VideoPlayer() {
                                         children: "Камера недоступна"
                                     }, void 0, false, {
                                         fileName: "[project]/components/VideoPlayer.tsx",
-                                        lineNumber: 330,
+                                        lineNumber: 329,
                                         columnNumber: 19
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -5253,18 +5242,18 @@ function VideoPlayer() {
                                         children: "Повторить"
                                     }, void 0, false, {
                                         fileName: "[project]/components/VideoPlayer.tsx",
-                                        lineNumber: 331,
+                                        lineNumber: 330,
                                         columnNumber: 19
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 328,
+                                lineNumber: 327,
                                 columnNumber: 17
                             }, this)
                         }, void 0, false, {
                             fileName: "[project]/components/VideoPlayer.tsx",
-                            lineNumber: 327,
+                            lineNumber: 326,
                             columnNumber: 15
                         }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5275,7 +5264,7 @@ function VideoPlayer() {
                                     children: mainMode.description
                                 }, void 0, false, {
                                     fileName: "[project]/components/VideoPlayer.tsx",
-                                    lineNumber: 340,
+                                    lineNumber: 339,
                                     columnNumber: 15
                                 }, this),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5283,20 +5272,20 @@ function VideoPlayer() {
                                     children: mainMode.topic
                                 }, void 0, false, {
                                     fileName: "[project]/components/VideoPlayer.tsx",
-                                    lineNumber: 341,
+                                    lineNumber: 340,
                                     columnNumber: 15
                                 }, this)
                             ]
                         }, void 0, true, {
                             fileName: "[project]/components/VideoPlayer.tsx",
-                            lineNumber: 339,
+                            lineNumber: 338,
                             columnNumber: 13
                         }, this)
                     ]
                 }, void 0, true)
             }, void 0, false, {
                 fileName: "[project]/components/VideoPlayer.tsx",
-                lineNumber: 272,
+                lineNumber: 271,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5310,13 +5299,13 @@ function VideoPlayer() {
                                 children: mainMode.topic
                             }, void 0, false, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 349,
+                                lineNumber: 348,
                                 columnNumber: 25
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/VideoPlayer.tsx",
-                        lineNumber: 349,
+                        lineNumber: 348,
                         columnNumber: 9
                     }, this),
                     showPip && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -5327,13 +5316,13 @@ function VideoPlayer() {
                                 children: pipMode.topic
                             }, void 0, false, {
                                 fileName: "[project]/components/VideoPlayer.tsx",
-                                lineNumber: 350,
+                                lineNumber: 349,
                                 columnNumber: 32
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/VideoPlayer.tsx",
-                        lineNumber: 350,
+                        lineNumber: 349,
                         columnNumber: 21
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -5344,19 +5333,19 @@ function VideoPlayer() {
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/VideoPlayer.tsx",
-                        lineNumber: 351,
+                        lineNumber: 350,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/VideoPlayer.tsx",
-                lineNumber: 348,
+                lineNumber: 347,
                 columnNumber: 7
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/components/VideoPlayer.tsx",
-        lineNumber: 205,
+        lineNumber: 204,
         columnNumber: 5
     }, this);
 }
@@ -5381,8 +5370,6 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$fiber$2f$dist$2f$react$2d$three$2d$fiber$2e$esm$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$locals$3e$__ = __turbopack_import__("[project]/node_modules/@react-three/fiber/dist/react-three-fiber.esm.js [app-client] (ecmascript) <locals>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$fiber$2f$dist$2f$events$2d$776716bd$2e$esm$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__F__as__useFrame$3e$__ = __turbopack_import__("[project]/node_modules/@react-three/fiber/dist/events-776716bd.esm.js [app-client] (ecmascript) <export F as useFrame>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$OrbitControls$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/node_modules/@react-three/drei/core/OrbitControls.js [app-client] (ecmascript)");
-var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$Grid$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/node_modules/@react-three/drei/core/Grid.js [app-client] (ecmascript)");
-var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$shapes$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/node_modules/@react-three/drei/core/shapes.js [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$Line$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/node_modules/@react-three/drei/core/Line.js [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/node_modules/three/build/three.module.js [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$store$2f$ros$2d$store$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_import__("[project]/store/ros-store.ts [app-client] (ecmascript)");
@@ -5391,9 +5378,15 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$re
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$minimize$2d$2$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Minimize2$3e$__ = __turbopack_import__("[project]/node_modules/lucide-react/dist/esm/icons/minimize-2.js [app-client] (ecmascript) <export default as Minimize2>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$rotate$2d$3d$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Rotate3D$3e$__ = __turbopack_import__("[project]/node_modules/lucide-react/dist/esm/icons/rotate-3d.js [app-client] (ecmascript) <export default as Rotate3D>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$eye$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Eye$3e$__ = __turbopack_import__("[project]/node_modules/lucide-react/dist/esm/icons/eye.js [app-client] (ecmascript) <export default as Eye>");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$layers$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Layers$3e$__ = __turbopack_import__("[project]/node_modules/lucide-react/dist/esm/icons/layers.js [app-client] (ecmascript) <export default as Layers>");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$trash$2d$2$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Trash2$3e$__ = __turbopack_import__("[project]/node_modules/lucide-react/dist/esm/icons/trash-2.js [app-client] (ecmascript) <export default as Trash2>");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$pause$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Pause$3e$__ = __turbopack_import__("[project]/node_modules/lucide-react/dist/esm/icons/pause.js [app-client] (ecmascript) <export default as Pause>");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$play$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Play$3e$__ = __turbopack_import__("[project]/node_modules/lucide-react/dist/esm/icons/play.js [app-client] (ecmascript) <export default as Play>");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$camera$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Camera$3e$__ = __turbopack_import__("[project]/node_modules/lucide-react/dist/esm/icons/camera.js [app-client] (ecmascript) <export default as Camera>");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$map$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Map$3e$__ = __turbopack_import__("[project]/node_modules/lucide-react/dist/esm/icons/map.js [app-client] (ecmascript) <export default as Map>");
 "__TURBOPACK__ecmascript__hoisting__location__";
 ;
-var _s = __turbopack_refresh__.signature(), _s1 = __turbopack_refresh__.signature(), _s2 = __turbopack_refresh__.signature();
+var _s = __turbopack_refresh__.signature(), _s1 = __turbopack_refresh__.signature(), _s2 = __turbopack_refresh__.signature(), _s3 = __turbopack_refresh__.signature(), _s4 = __turbopack_refresh__.signature();
 'use client';
 ;
 ;
@@ -5402,498 +5395,1023 @@ var _s = __turbopack_refresh__.signature(), _s1 = __turbopack_refresh__.signatur
 ;
 ;
 ;
-// Robot 3D Model
-function RobotModel() {
-    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("group", {
+// ═══════════════════════════════════════════════════
+// Classic RViz Rainbow (Jet) Colormap by height
+// ═══════════════════════════════════════════════════
+function jetColor(t) {
+    // t: 0..1 → blue→cyan→green→yellow→red
+    const tc = Math.max(0, Math.min(1, t));
+    let r, g, b;
+    if (tc < 0.25) {
+        r = 0;
+        g = 4 * tc;
+        b = 1;
+    } else if (tc < 0.5) {
+        r = 0;
+        g = 1;
+        b = 1 - 4 * (tc - 0.25);
+    } else if (tc < 0.75) {
+        r = 4 * (tc - 0.5);
+        g = 1;
+        b = 0;
+    } else {
+        r = 1;
+        g = 1 - 4 * (tc - 0.75);
+        b = 0;
+    }
+    return [
+        r,
+        g,
+        b
+    ];
+}
+// ═══════════════════════════════════════════════════
+// Accumulated Point Cloud Buffer
+// ═══════════════════════════════════════════════════
+// Scan Ring Buffer — keeps last N scans (frames)
+// Dynamic objects disappear after N frames
+// Static objects stay because they're constantly re-scanned  
+// ═══════════════════════════════════════════════════
+const NUM_SCAN_SLOTS = 15; // Keep last 15 scans (~3 sec at 5Hz)
+const MAX_PER_SLOT = 5000; // Max points per scan
+const TOTAL_BUFFER = NUM_SCAN_SLOTS * MAX_PER_SLOT;
+class ScanRingBuffer {
+    positions;
+    colors;
+    slotSize;
+    numSlots;
+    currentSlot;
+    totalPoints;
+    constructor(){
+        this.numSlots = NUM_SCAN_SLOTS;
+        this.slotSize = MAX_PER_SLOT;
+        const total = this.numSlots * this.slotSize;
+        this.positions = new Float32Array(total * 3);
+        this.colors = new Float32Array(total * 3);
+        this.currentSlot = 0;
+        this.totalPoints = 0;
+        // Initialize all points off-screen
+        for(let i = 0; i < total; i++){
+            this.positions[i * 3 + 1] = -9999;
+        }
+    }
+    addScan(worldX, worldY, worldZ, minZ, maxZ) {
+        const n = Math.min(worldX.length, this.slotSize);
+        const baseIdx = this.currentSlot * this.slotSize * 3;
+        // Write new points into current slot
+        for(let i = 0; i < n; i++){
+            const idx = baseIdx + i * 3;
+            this.positions[idx] = -worldY[i]; // ROS Y(left) → Three -X(right)
+            this.positions[idx + 1] = worldZ[i]; // ROS Z(up) → Three Y(up)
+            this.positions[idx + 2] = -worldX[i]; // ROS X(fwd) → Three -Z(into screen)
+            // Rainbow by height (jet colormap)
+            const h = worldZ[i];
+            const t = Math.max(0, Math.min(1, (h - minZ) / (maxZ - minZ + 0.01)));
+            const [r, g, b] = jetColor(t);
+            this.colors[idx] = r;
+            this.colors[idx + 1] = g;
+            this.colors[idx + 2] = b;
+        }
+        // Hide unused space in this slot (move off-screen)
+        for(let i = n; i < this.slotSize; i++){
+            const idx = baseIdx + i * 3;
+            this.positions[idx] = 0;
+            this.positions[idx + 1] = -9999;
+            this.positions[idx + 2] = 0;
+        }
+        this.currentSlot = (this.currentSlot + 1) % this.numSlots;
+        this.totalPoints = Math.min(this.numSlots * this.slotSize, Math.max(this.totalPoints, this.currentSlot * this.slotSize));
+    }
+    get count() {
+        return this.numSlots * this.slotSize; // always draw all slots
+    }
+    clear() {
+        this.currentSlot = 0;
+        this.totalPoints = 0;
+        for(let i = 0; i < this.numSlots * this.slotSize; i++){
+            this.positions[i * 3 + 1] = -9999;
+        }
+    }
+}
+// ═══════════════════════════════════════════════════
+// Accumulated Point Cloud Renderer
+// ═══════════════════════════════════════════════════
+const CLOUD_VERTEX = `
+  attribute vec3 aColor;
+  varying vec3 vColor;
+  varying float vVis;
+  uniform float uSize;
+  void main() {
+    vColor = aColor;
+    vVis = position.y < -999.0 ? 0.0 : 1.0;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = uSize;
+  }
+`;
+const CLOUD_FRAGMENT = `
+  varying vec3 vColor;
+  varying float vVis;
+  void main() {
+    if (vVis < 0.5) discard;
+    gl_FragColor = vec4(vColor, 1.0);
+  }
+`;
+function AccumulatedCloud({ buffer, version, pointSize }) {
+    _s();
+    const ref = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
+    const { geometry, material } = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useMemo"])(()=>{
+        const geo = new __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.BufferGeometry();
+        geo.setAttribute('position', new __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.BufferAttribute(buffer.positions, 3));
+        geo.setAttribute('aColor', new __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.BufferAttribute(buffer.colors, 3));
+        geo.setDrawRange(0, buffer.count);
+        const mat = new __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.ShaderMaterial({
+            vertexShader: CLOUD_VERTEX,
+            fragmentShader: CLOUD_FRAGMENT,
+            uniforms: {
+                uSize: {
+                    value: pointSize
+                }
+            },
+            transparent: false,
+            depthWrite: true,
+            depthTest: true
+        });
+        return {
+            geometry: geo,
+            material: mat
+        };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    // Update on new data
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
+        if (!ref.current) return;
+        const geo = ref.current.geometry;
+        geo.attributes.position.needsUpdate = true;
+        geo.attributes.aColor.needsUpdate = true;
+        geo.setDrawRange(0, buffer.count);
+        ref.current.material.uniforms.uSize.value = pointSize;
+    }, [
+        version,
+        buffer,
+        pointSize
+    ]);
+    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("points", {
+        ref: ref,
+        geometry: geometry,
+        material: material,
+        frustumCulled: false
+    }, void 0, false, {
+        fileName: "[project]/components/ThreeJSViewer.tsx",
+        lineNumber: 204,
+        columnNumber: 10
+    }, this);
+}
+_s(AccumulatedCloud, "ZBsKQnftrbaNhGs78LM9mpTfh/c=");
+_c = AccumulatedCloud;
+// ═══════════════════════════════════════════════════
+// Map Overlay on ground plane (Occupancy Grid)
+// ═══════════════════════════════════════════════════
+function MapOverlay({ mapData }) {
+    _s1();
+    const meshRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
+    const textureRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
+        if (!mapData || !meshRef.current) return;
+        const { width, height, imageData } = mapData;
+        // Create RGBA texture
+        const rgba = new Uint8Array(width * height * 4);
+        for(let row = 0; row < height; row++){
+            for(let col = 0; col < width; col++){
+                const srcIdx = row * width + col;
+                // Flip Y for Three.js
+                const dstIdx = ((height - 1 - row) * width + col) * 4;
+                const v = imageData[srcIdx];
+                if (v === 255) {
+                    // Unknown → transparent
+                    rgba[dstIdx] = 50;
+                    rgba[dstIdx + 1] = 50;
+                    rgba[dstIdx + 2] = 60;
+                    rgba[dstIdx + 3] = 60;
+                } else if (v === 0) {
+                    // Free → light purple/white, visible
+                    rgba[dstIdx] = 180;
+                    rgba[dstIdx + 1] = 170;
+                    rgba[dstIdx + 2] = 210;
+                    rgba[dstIdx + 3] = 200;
+                } else {
+                    // Occupied → dark solid
+                    rgba[dstIdx] = 15;
+                    rgba[dstIdx + 1] = 15;
+                    rgba[dstIdx + 2] = 25;
+                    rgba[dstIdx + 3] = 240;
+                }
+            }
+        }
+        if (textureRef.current) textureRef.current.dispose();
+        const tex = new __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.DataTexture(rgba, width, height, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.RGBAFormat);
+        tex.needsUpdate = true;
+        tex.magFilter = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.NearestFilter;
+        tex.minFilter = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.NearestFilter;
+        textureRef.current = tex;
+        if (meshRef.current) {
+            meshRef.current.material.map = tex;
+            meshRef.current.material.needsUpdate = true;
+        }
+    }, [
+        mapData
+    ]);
+    if (!mapData) return null;
+    const w = mapData.width * mapData.resolution;
+    const h = mapData.height * mapData.resolution;
+    // Map origin in ROS → Three.js coords
+    const cx = mapData.origin.x + w / 2;
+    const cz = -(mapData.origin.y + h / 2);
+    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
+        ref: meshRef,
+        rotation: [
+            -Math.PI / 2,
+            0,
+            0
+        ],
+        position: [
+            cx,
+            0.02,
+            cz
+        ],
+        renderOrder: -1,
         children: [
-            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$shapes$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Box"], {
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("planeGeometry", {
                 args: [
-                    0.32,
-                    0.08,
-                    0.26
-                ],
-                position: [
-                    0,
-                    0.06,
-                    0
-                ],
-                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
-                    color: "#2563eb",
-                    metalness: 0.3,
-                    roughness: 0.7
-                }, void 0, false, {
-                    fileName: "[project]/components/ThreeJSViewer.tsx",
-                    lineNumber: 17,
-                    columnNumber: 9
-                }, this)
+                    w,
+                    h
+                ]
             }, void 0, false, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 16,
+                lineNumber: 271,
                 columnNumber: 7
             }, this),
-            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$shapes$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Box"], {
-                args: [
-                    0.28,
-                    0.02,
-                    0.22
-                ],
-                position: [
-                    0,
-                    0.11,
-                    0
-                ],
-                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
-                    color: "#1e40af",
-                    metalness: 0.4,
-                    roughness: 0.6
-                }, void 0, false, {
-                    fileName: "[project]/components/ThreeJSViewer.tsx",
-                    lineNumber: 21,
-                    columnNumber: 9
-                }, this)
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshBasicMaterial", {
+                transparent: true,
+                opacity: 0.85,
+                side: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.DoubleSide,
+                depthWrite: false
             }, void 0, false, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 20,
+                lineNumber: 272,
+                columnNumber: 7
+            }, this)
+        ]
+    }, void 0, true, {
+        fileName: "[project]/components/ThreeJSViewer.tsx",
+        lineNumber: 270,
+        columnNumber: 5
+    }, this);
+}
+_s1(MapOverlay, "V8BmukODLsf4n5zdim1WJJTFgUM=");
+_c1 = MapOverlay;
+// ═══════════════════════════════════════════════════
+// Robot Marker (simple glowing dot + direction)
+// ═══════════════════════════════════════════════════
+function Wheel3D({ position }) {
+    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
+        position: position,
+        rotation: [
+            0,
+            0,
+            Math.PI / 2
+        ],
+        children: [
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("cylinderGeometry", {
+                args: [
+                    0.035,
+                    0.035,
+                    0.025,
+                    12
+                ]
+            }, void 0, false, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 284,
                 columnNumber: 7
             }, this),
-            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$shapes$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Cylinder"], {
-                args: [
-                    0.045,
-                    0.045,
-                    0.03
-                ],
-                position: [
-                    0,
-                    0.045,
-                    0.14
-                ],
-                rotation: [
-                    Math.PI / 2,
-                    0,
-                    0
-                ],
-                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
-                    color: "#111",
-                    roughness: 0.9
-                }, void 0, false, {
-                    fileName: "[project]/components/ThreeJSViewer.tsx",
-                    lineNumber: 25,
-                    columnNumber: 9
-                }, this)
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
+                color: "#1a1a1a",
+                roughness: 0.8
             }, void 0, false, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 24,
+                lineNumber: 285,
                 columnNumber: 7
-            }, this),
-            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$shapes$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Cylinder"], {
-                args: [
-                    0.045,
-                    0.045,
-                    0.03
-                ],
+            }, this)
+        ]
+    }, void 0, true, {
+        fileName: "[project]/components/ThreeJSViewer.tsx",
+        lineNumber: 283,
+        columnNumber: 5
+    }, this);
+}
+_c2 = Wheel3D;
+function RobotMarker({ position, yaw }) {
+    _s2();
+    const lidarRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$fiber$2f$dist$2f$events$2d$776716bd$2e$esm$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__F__as__useFrame$3e$__["useFrame"])((_, delta)=>{
+        if (lidarRef.current) lidarRef.current.rotation.y += delta * 5;
+    });
+    // ROS → Three.js position mapping
+    const px = -position.y;
+    const pz = -position.x;
+    // ROS yaw → Three.js yaw (rotate around Y)
+    const threeYaw = -yaw + Math.PI / 2;
+    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("group", {
+        position: [
+            px,
+            0,
+            pz
+        ],
+        rotation: [
+            0,
+            threeYaw,
+            0
+        ],
+        scale: [
+            3,
+            3,
+            3
+        ],
+        children: [
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
                 position: [
                     0,
-                    0.045,
-                    -0.14
-                ],
-                rotation: [
-                    Math.PI / 2,
-                    0,
+                    0.07,
                     0
                 ],
-                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
-                    color: "#111",
-                    roughness: 0.9
-                }, void 0, false, {
-                    fileName: "[project]/components/ThreeJSViewer.tsx",
-                    lineNumber: 28,
-                    columnNumber: 9
-                }, this)
-            }, void 0, false, {
+                children: [
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("boxGeometry", {
+                        args: [
+                            0.18,
+                            0.04,
+                            0.28
+                        ]
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 307,
+                        columnNumber: 9
+                    }, this),
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
+                        color: "#2d2d2d",
+                        metalness: 0.3,
+                        roughness: 0.6
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 308,
+                        columnNumber: 9
+                    }, this)
+                ]
+            }, void 0, true, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 27,
+                lineNumber: 306,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
                 position: [
-                    -0.12,
-                    0.02,
+                    0,
+                    0.095,
                     0
+                ],
+                children: [
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("boxGeometry", {
+                        args: [
+                            0.16,
+                            0.01,
+                            0.24
+                        ]
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 312,
+                        columnNumber: 9
+                    }, this),
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
+                        color: "#404040",
+                        metalness: 0.4,
+                        roughness: 0.5
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 313,
+                        columnNumber: 9
+                    }, this)
+                ]
+            }, void 0, true, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 311,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
+                position: [
+                    0,
+                    0.12,
+                    -0.02
+                ],
+                children: [
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("boxGeometry", {
+                        args: [
+                            0.12,
+                            0.04,
+                            0.14
+                        ]
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 317,
+                        columnNumber: 9
+                    }, this),
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
+                        color: "#1a1a2e",
+                        metalness: 0.2,
+                        roughness: 0.7
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 318,
+                        columnNumber: 9
+                    }, this)
+                ]
+            }, void 0, true, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 316,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
+                position: [
+                    0,
+                    0.155,
+                    0.04
+                ],
+                children: [
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("cylinderGeometry", {
+                        args: [
+                            0.03,
+                            0.035,
+                            0.02,
+                            16
+                        ]
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 322,
+                        columnNumber: 9
+                    }, this),
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
+                        color: "#111",
+                        metalness: 0.5
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 323,
+                        columnNumber: 9
+                    }, this)
+                ]
+            }, void 0, true, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 321,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
+                ref: lidarRef,
+                position: [
+                    0,
+                    0.175,
+                    0.04
+                ],
+                children: [
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("cylinderGeometry", {
+                        args: [
+                            0.025,
+                            0.025,
+                            0.025,
+                            16
+                        ]
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 327,
+                        columnNumber: 9
+                    }, this),
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
+                        color: "#0a0a0a",
+                        metalness: 0.6
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 328,
+                        columnNumber: 9
+                    }, this)
+                ]
+            }, void 0, true, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 326,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("pointLight", {
+                color: "#00ffcc",
+                intensity: 0.3,
+                distance: 0.5,
+                position: [
+                    0,
+                    0.19,
+                    0.04
+                ]
+            }, void 0, false, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 330,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
+                position: [
+                    0,
+                    0.1,
+                    0.135
+                ],
+                children: [
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("boxGeometry", {
+                        args: [
+                            0.04,
+                            0.03,
+                            0.015
+                        ]
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 333,
+                        columnNumber: 9
+                    }, this),
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
+                        color: "#222233",
+                        metalness: 0.5
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 334,
+                        columnNumber: 9
+                    }, this)
+                ]
+            }, void 0, true, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 332,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
+                position: [
+                    0.06,
+                    0.075,
+                    0.14
                 ],
                 children: [
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("sphereGeometry", {
                         args: [
-                            0.02,
+                            0.008,
                             8,
                             8
                         ]
                     }, void 0, false, {
                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 32,
+                        lineNumber: 338,
                         columnNumber: 9
                     }, this),
-                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
-                        color: "#555",
-                        metalness: 0.6
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshBasicMaterial", {
+                        color: "#ffdd44"
                     }, void 0, false, {
                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 33,
+                        lineNumber: 339,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 31,
+                lineNumber: 337,
                 columnNumber: 7
             }, this),
-            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$shapes$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Cylinder"], {
-                args: [
-                    0.035,
-                    0.035,
-                    0.04
-                ],
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
                 position: [
-                    0,
-                    0.14,
-                    0
-                ],
-                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
-                    color: "#dc2626",
-                    metalness: 0.5,
-                    roughness: 0.5
-                }, void 0, false, {
-                    fileName: "[project]/components/ThreeJSViewer.tsx",
-                    lineNumber: 37,
-                    columnNumber: 9
-                }, this)
-            }, void 0, false, {
-                fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 36,
-                columnNumber: 7
-            }, this),
-            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$shapes$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Box"], {
-                args: [
-                    0.02,
-                    0.03,
-                    0.08
-                ],
-                position: [
-                    0.15,
-                    0.1,
-                    0
-                ],
-                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
-                    color: "#059669",
-                    metalness: 0.3
-                }, void 0, false, {
-                    fileName: "[project]/components/ThreeJSViewer.tsx",
-                    lineNumber: 41,
-                    columnNumber: 9
-                }, this)
-            }, void 0, false, {
-                fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 40,
-                columnNumber: 7
-            }, this),
-            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$Line$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Line"], {
-                points: [
-                    [
-                        0.16,
-                        0.02,
-                        0
-                    ],
-                    [
-                        0.24,
-                        0.02,
-                        0
-                    ]
-                ],
-                color: "#22c55e",
-                lineWidth: 3
-            }, void 0, false, {
-                fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 44,
-                columnNumber: 7
-            }, this),
-            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$Line$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Line"], {
-                points: [
-                    [
-                        0.22,
-                        0.02,
-                        0.02
-                    ],
-                    [
-                        0.24,
-                        0.02,
-                        0
-                    ],
-                    [
-                        0.22,
-                        0.02,
-                        -0.02
-                    ]
-                ],
-                color: "#22c55e",
-                lineWidth: 3
-            }, void 0, false, {
-                fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 49,
-                columnNumber: 7
-            }, this)
-        ]
-    }, void 0, true, {
-        fileName: "[project]/components/ThreeJSViewer.tsx",
-        lineNumber: 14,
-        columnNumber: 5
-    }, this);
-}
-_c = RobotModel;
-// 3D point cloud dots as instanced mesh
-function ScanDots({ points }) {
-    _s();
-    const meshRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
-    const dummy = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useMemo"])(()=>new __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.Object3D(), []);
-    const maxCount = 2000;
-    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
-        if (!meshRef.current || points.length < 3) return;
-        const count = Math.min(points.length / 3, maxCount);
-        const color = new __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.Color();
-        for(let i = 0; i < count; i++){
-            const idx = i * 3;
-            const x = points[idx], y = points[idx + 1], z = points[idx + 2];
-            dummy.position.set(x, y, z);
-            dummy.updateMatrix();
-            meshRef.current.setMatrixAt(i, dummy.matrix);
-            // Color by height (y in Three.js = z in ROS)
-            // Low = blue/green, mid = yellow, high = red
-            const h = y; // height in meters
-            if (h < 0) {
-                color.setHSL(0.6, 0.8, 0.4); // Blue = below lidar
-            } else if (h < 0.15) {
-                color.setHSL(0.35, 0.9, 0.45); // Green = ground level
-            } else if (h < 0.5) {
-                color.setHSL(0.15, 1, 0.5); // Yellow = mid
-            } else if (h < 1.0) {
-                color.setHSL(0.06, 1, 0.5); // Orange = upper
-            } else {
-                color.setHSL(0, 1, 0.5); // Red = ceiling
-            }
-            meshRef.current.setColorAt(i, color);
-        }
-        meshRef.current.count = count;
-        meshRef.current.instanceMatrix.needsUpdate = true;
-        if (meshRef.current.instanceColor) meshRef.current.instanceColor.needsUpdate = true;
-    }, [
-        points,
-        dummy
-    ]);
-    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("instancedMesh", {
-        ref: meshRef,
-        args: [
-            undefined,
-            undefined,
-            maxCount
-        ],
-        children: [
-            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("circleGeometry", {
-                args: [
-                    0.015,
-                    6
-                ]
-            }, void 0, false, {
-                fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 103,
-                columnNumber: 7
-            }, this),
-            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshBasicMaterial", {
-                side: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.DoubleSide
-            }, void 0, false, {
-                fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 104,
-                columnNumber: 7
-            }, this)
-        ]
-    }, void 0, true, {
-        fileName: "[project]/components/ThreeJSViewer.tsx",
-        lineNumber: 102,
-        columnNumber: 5
-    }, this);
-}
-_s(ScanDots, "ZEtnNwILJ7c5UTq74J2rTEeUQyE=");
-_c1 = ScanDots;
-// Trail path
-function Trail({ positions }) {
-    if (positions.length < 2) return null;
-    const pts = positions.map((p)=>[
-            p.x,
-            p.y,
-            p.z
-        ]);
-    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$Line$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Line"], {
-        points: pts,
-        color: "#22c55e",
-        lineWidth: 2,
-        transparent: true,
-        opacity: 0.6
-    }, void 0, false, {
-        fileName: "[project]/components/ThreeJSViewer.tsx",
-        lineNumber: 114,
-        columnNumber: 5
-    }, this);
-}
-_c2 = Trail;
-// Distance rings around robot
-function DistanceRings() {
-    const rings = [
-        0.25,
-        0.6,
-        1,
-        2,
-        3
-    ];
-    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("group", {
-        position: [
-            0,
-            0.001,
-            0
-        ],
-        children: rings.map((r)=>/*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
-                rotation: [
-                    -Math.PI / 2,
-                    0,
-                    0
+                    -0.06,
+                    0.075,
+                    0.14
                 ],
                 children: [
-                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("ringGeometry", {
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("sphereGeometry", {
                         args: [
-                            r - 0.005,
-                            r + 0.005,
-                            64
+                            0.008,
+                            8,
+                            8
                         ]
                     }, void 0, false, {
                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 131,
-                        columnNumber: 11
+                        lineNumber: 342,
+                        columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshBasicMaterial", {
-                        color: r <= 0.25 ? '#ef4444' : r <= 0.6 ? '#f59e0b' : '#374151',
-                        transparent: true,
-                        opacity: r <= 0.6 ? 0.4 : 0.15,
-                        side: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.DoubleSide
+                        color: "#ffdd44"
                     }, void 0, false, {
                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 132,
-                        columnNumber: 11
+                        lineNumber: 343,
+                        columnNumber: 9
                     }, this)
                 ]
-            }, r, true, {
+            }, void 0, true, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 130,
+                lineNumber: 341,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
+                position: [
+                    0.06,
+                    0.075,
+                    -0.14
+                ],
+                children: [
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("sphereGeometry", {
+                        args: [
+                            0.006,
+                            8,
+                            8
+                        ]
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 347,
+                        columnNumber: 9
+                    }, this),
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshBasicMaterial", {
+                        color: "#ff2222"
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 348,
+                        columnNumber: 9
+                    }, this)
+                ]
+            }, void 0, true, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 346,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
+                position: [
+                    -0.06,
+                    0.075,
+                    -0.14
+                ],
+                children: [
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("sphereGeometry", {
+                        args: [
+                            0.006,
+                            8,
+                            8
+                        ]
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 351,
+                        columnNumber: 9
+                    }, this),
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshBasicMaterial", {
+                        color: "#ff2222"
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 352,
+                        columnNumber: 9
+                    }, this)
+                ]
+            }, void 0, true, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 350,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(Wheel3D, {
+                position: [
+                    0.1,
+                    0.04,
+                    0.09
+                ]
+            }, void 0, false, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 355,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(Wheel3D, {
+                position: [
+                    -0.1,
+                    0.04,
+                    0.09
+                ]
+            }, void 0, false, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 356,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(Wheel3D, {
+                position: [
+                    0.1,
+                    0.04,
+                    -0.09
+                ]
+            }, void 0, false, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 357,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(Wheel3D, {
+                position: [
+                    -0.1,
+                    0.04,
+                    -0.09
+                ]
+            }, void 0, false, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 358,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$Line$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Line"], {
+                points: [
+                    [
+                        0,
+                        0.05,
+                        0
+                    ],
+                    [
+                        0,
+                        0.05,
+                        0.25
+                    ]
+                ],
+                color: "#00ffcc",
+                lineWidth: 2
+            }, void 0, false, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 360,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$Line$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Line"], {
+                points: [
+                    [
+                        0.04,
+                        0.05,
+                        0.2
+                    ],
+                    [
+                        0,
+                        0.05,
+                        0.25
+                    ],
+                    [
+                        -0.04,
+                        0.05,
+                        0.2
+                    ]
+                ],
+                color: "#00ffcc",
+                lineWidth: 2
+            }, void 0, false, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 361,
+                columnNumber: 7
+            }, this)
+        ]
+    }, void 0, true, {
+        fileName: "[project]/components/ThreeJSViewer.tsx",
+        lineNumber: 304,
+        columnNumber: 5
+    }, this);
+}
+_s2(RobotMarker, "7KzVcLXJBKEg4hhuVDDEFsxkRqE=", false, function() {
+    return [
+        __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$fiber$2f$dist$2f$events$2d$776716bd$2e$esm$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__F__as__useFrame$3e$__["useFrame"]
+    ];
+});
+_c3 = RobotMarker;
+// ═══════════════════════════════════════════════════
+// Robot Trajectory
+// ═══════════════════════════════════════════════════
+function Trajectory({ points, show }) {
+    if (!show || points.length < 2) return null;
+    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$Line$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Line"], {
+        points: points,
+        color: "#ff2222",
+        lineWidth: 1.5,
+        transparent: true,
+        opacity: 0.7
+    }, void 0, false, {
+        fileName: "[project]/components/ThreeJSViewer.tsx",
+        lineNumber: 372,
+        columnNumber: 10
+    }, this);
+}
+_c4 = Trajectory;
+// ═══════════════════════════════════════════════════
+// Grid (floor)
+// ═══════════════════════════════════════════════════
+function FloorGrid({ show }) {
+    if (!show) return null;
+    const lines = [];
+    const size = 30;
+    const step = 1;
+    for(let i = -size; i <= size; i += step){
+        lines.push([
+            [
+                -size,
+                0,
+                i
+            ],
+            [
+                size,
+                0,
+                i
+            ]
+        ]);
+        lines.push([
+            [
+                i,
+                0,
+                -size
+            ],
+            [
+                i,
+                0,
+                size
+            ]
+        ]);
+    }
+    return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("group", {
+        children: lines.map((pts, i)=>/*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$Line$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Line"], {
+                points: pts,
+                color: "#333344",
+                lineWidth: 0.5,
+                transparent: true,
+                opacity: 0.3
+            }, i, false, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 391,
                 columnNumber: 9
             }, this))
     }, void 0, false, {
         fileName: "[project]/components/ThreeJSViewer.tsx",
-        lineNumber: 128,
+        lineNumber: 389,
         columnNumber: 5
     }, this);
 }
-_c3 = DistanceRings;
-// Main scene
-function Scene({ showGrid, follow }) {
-    _s1();
+_c5 = FloorGrid;
+function Scene({ showGrid, showMap, showTrajectory, accumulating, pointSize, pointBuffer, onStats }) {
+    _s3();
     const { status, client } = (0, __TURBOPACK__imported__module__$5b$project$5d2f$store$2f$ros$2d$store$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRosStore"])();
-    const robotGroupRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
-    const cameraTarget = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(new __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.Vector3());
-    const [laserData, setLaserData] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(new Float32Array(0));
-    const [laserCount, setLaserCount] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(0);
-    const [trail, setTrail] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])([]);
+    const [robotPos, setRobotPos] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])({
+        x: 0,
+        y: 0
+    });
+    const [robotYaw, setRobotYaw] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(0);
+    const [trajectory, setTrajectory] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])([]);
+    const [mapData, setMapData] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(null);
+    const [cloudVersion, setCloudVersion] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(0);
     const lastTrailTime = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(0);
     const controlsRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
-    // Subscribe to data
+    const frameCount = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(0);
+    const lastFpsTime = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(Date.now());
+    // Keep latest pose in refs so pointcloud callback always has current values
+    const robotPosRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])({
+        x: 0,
+        y: 0
+    });
+    const robotYawRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(0);
+    // FPS counter
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$fiber$2f$dist$2f$events$2d$776716bd$2e$esm$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__F__as__useFrame$3e$__["useFrame"])(()=>{
+        frameCount.current++;
+        const now = Date.now();
+        if (now - lastFpsTime.current > 1000) {
+            const fps = Math.round(frameCount.current * 1000 / (now - lastFpsTime.current));
+            frameCount.current = 0;
+            lastFpsTime.current = now;
+            onStats({
+                pointCount: pointBuffer.current.totalPoints,
+                fps
+            });
+        }
+    });
     (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
         if (!client || status !== 'connected') return;
-        client.subscribe('/odom', 'nav_msgs/Odometry', (msg)=>{
-            const odom = msg;
-            const pos = odom.pose.pose.position;
-            const q = odom.pose.pose.orientation;
+        // Robot pose (map frame)
+        client.subscribe('/robot_pose_map', 'geometry_msgs/PoseStamped', (msg)=>{
+            const pose = msg;
+            const p = pose.pose.position;
+            const q = pose.pose.orientation;
             const yaw = Math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
-            if (robotGroupRef.current) {
-                robotGroupRef.current.position.lerp(new __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.Vector3(pos.x, 0, -pos.y), 0.15);
-                robotGroupRef.current.rotation.y = yaw;
-            }
-            cameraTarget.current.set(pos.x, 0, -pos.y);
+            setRobotPos({
+                x: p.x,
+                y: p.y
+            });
+            setRobotYaw(yaw);
+            robotPosRef.current = {
+                x: p.x,
+                y: p.y
+            };
+            robotYawRef.current = yaw;
+            // Trajectory
             const now = Date.now();
-            if (now - lastTrailTime.current > 500) {
+            if (now - lastTrailTime.current > 300) {
                 lastTrailTime.current = now;
-                setTrail((prev)=>{
+                setTrajectory((prev)=>{
                     const next = [
                         ...prev,
-                        new __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$three$2f$build$2f$three$2e$module$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__.Vector3(pos.x, 0.01, -pos.y)
+                        [
+                            -p.y,
+                            0.02,
+                            -p.x
+                        ]
                     ];
-                    return next.length > 300 ? next.slice(-300) : next;
+                    return next.length > 2000 ? next.slice(-2000) : next;
                 });
             }
         });
-        // Subscribe to 3D pointcloud JSON
+        // Fallback: odom
+        client.subscribe('/odom', 'nav_msgs/Odometry', (msg)=>{
+            const odom = msg;
+            const p = odom.pose.pose.position;
+            const q = odom.pose.pose.orientation;
+            const yaw = Math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
+            setRobotPos((prev)=>prev.x === 0 && prev.y === 0 ? {
+                    x: p.x,
+                    y: p.y
+                } : prev);
+            setRobotYaw((prev)=>prev === 0 ? yaw : prev);
+        });
+        // Point cloud (accumulate — transform local→world)
         client.subscribe('/pointcloud_json', 'std_msgs/String', (msg)=>{
+            if (!accumulating) return;
             try {
                 const data = JSON.parse(msg.data);
                 if (!data.x || !data.y || !data.z) return;
-                const pts = [];
                 const n = data.n || data.x.length;
+                // Robot pose at time of scan
+                const rx = robotPosRef.current.x;
+                const ry = robotPosRef.current.y;
+                const ryaw = robotYawRef.current;
+                const totalYaw = ryaw;
+                const cosA = Math.cos(totalYaw);
+                const sinA = Math.sin(totalYaw);
+                // Transform each point: local laser frame → world frame
+                const wx = new Float32Array(n);
+                const wy = new Float32Array(n);
+                const wz = new Float32Array(n);
                 for(let i = 0; i < n; i++){
-                    // ROS: x=forward, y=left, z=up → Three.js: x=x, y=z(up), z=-y
-                    pts.push(data.x[i], data.z[i], -data.y[i]);
+                    // Local lidar: x=forward, y=left
+                    const lx = data.x[i];
+                    const ly = data.y[i];
+                    // Rotate by robot yaw + lidar offset, then translate
+                    wx[i] = rx + lx * cosA - ly * sinA;
+                    wy[i] = ry + lx * sinA + ly * cosA;
+                    wz[i] = data.z[i]; // Z stays as-is (height)
                 }
-                setLaserData(new Float32Array(pts));
-                setLaserCount(n);
+                pointBuffer.current.addScan(wx, wy, wz, -0.3, 2.5);
+                setCloudVersion((v)=>v + 1);
             } catch (e) {}
         });
+        // Map (occupancy grid)
+        client.subscribe('/map', 'nav_msgs/OccupancyGrid', (msg)=>{
+            const grid = msg;
+            // Convert -1/0..100 to 0..255
+            const imgData = new Uint8Array(grid.data.length);
+            for(let i = 0; i < grid.data.length; i++){
+                const v = grid.data[i];
+                if (v === -1) imgData[i] = 255; // unknown
+                else if (v === 0) imgData[i] = 0; // free
+                else imgData[i] = Math.min(254, Math.max(1, v)); // occupied
+            }
+            setMapData({
+                width: grid.info.width,
+                height: grid.info.height,
+                resolution: grid.info.resolution,
+                origin: {
+                    x: grid.info.origin.position.x,
+                    y: grid.info.origin.position.y
+                },
+                imageData: imgData
+            });
+        });
         return ()=>{
+            client.unsubscribe('/robot_pose_map');
             client.unsubscribe('/odom');
             client.unsubscribe('/pointcloud_json');
+            client.unsubscribe('/map');
         };
     }, [
         client,
-        status
+        status,
+        accumulating,
+        pointBuffer
     ]);
-    // Follow camera
-    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$fiber$2f$dist$2f$events$2d$776716bd$2e$esm$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__F__as__useFrame$3e$__["useFrame"])(()=>{
-        if (follow && controlsRef.current && cameraTarget.current) {
-            controlsRef.current.target.lerp(cameraTarget.current, 0.05);
-        }
-    });
     return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Fragment"], {
         children: [
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("ambientLight", {
-                intensity: 0.4
+                intensity: 0.5
             }, void 0, false, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 216,
+                lineNumber: 553,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("directionalLight", {
                 position: [
                     5,
-                    8,
-                    3
+                    10,
+                    5
                 ],
-                intensity: 0.8,
-                castShadow: true
+                intensity: 0.3
             }, void 0, false, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 217,
-                columnNumber: 7
-            }, this),
-            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("hemisphereLight", {
-                args: [
-                    '#b1e1ff',
-                    '#333',
-                    0.3
-                ]
-            }, void 0, false, {
-                fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 218,
+                lineNumber: 554,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("mesh", {
@@ -5904,88 +6422,143 @@ function Scene({ showGrid, follow }) {
                 ],
                 position: [
                     0,
-                    -0.001,
+                    -0.01,
                     0
                 ],
-                receiveShadow: true,
                 children: [
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("planeGeometry", {
                         args: [
-                            50,
-                            50
+                            200,
+                            200
                         ]
                     }, void 0, false, {
                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 222,
+                        lineNumber: 558,
                         columnNumber: 9
                     }, this),
-                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshStandardMaterial", {
-                        color: "#1a1a2e"
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("meshBasicMaterial", {
+                        color: "#2a2a2a"
                     }, void 0, false, {
                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 223,
+                        lineNumber: 559,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 221,
+                lineNumber: 557,
                 columnNumber: 7
             }, this),
-            showGrid && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$Grid$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Grid"], {
-                position: [
-                    0,
-                    0.002,
-                    0
-                ],
-                args: [
-                    20,
-                    20
-                ],
-                cellSize: 0.5,
-                cellThickness: 0.3,
-                cellColor: "#2a2a3e",
-                sectionSize: 2,
-                sectionThickness: 0.6,
-                sectionColor: "#3a3a5e",
-                fadeDistance: 15,
-                infiniteGrid: true
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(FloorGrid, {
+                show: showGrid
             }, void 0, false, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 227,
-                columnNumber: 9
+                lineNumber: 562,
+                columnNumber: 7
+            }, this),
+            showMap && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(MapOverlay, {
+                mapData: mapData
+            }, void 0, false, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 565,
+                columnNumber: 19
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(AccumulatedCloud, {
+                buffer: pointBuffer.current,
+                version: cloudVersion,
+                pointSize: pointSize
+            }, void 0, false, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 568,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(RobotMarker, {
+                position: robotPos,
+                yaw: robotYaw
+            }, void 0, false, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 575,
+                columnNumber: 7
+            }, this),
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(Trajectory, {
+                points: trajectory,
+                show: showTrajectory
+            }, void 0, false, {
+                fileName: "[project]/components/ThreeJSViewer.tsx",
+                lineNumber: 578,
+                columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("group", {
-                ref: robotGroupRef,
+                position: [
+                    0,
+                    0.01,
+                    0
+                ],
                 children: [
-                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(DistanceRings, {}, void 0, false, {
-                        fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 243,
-                        columnNumber: 9
-                    }, this),
-                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(RobotModel, {}, void 0, false, {
-                        fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 244,
-                        columnNumber: 9
-                    }, this),
-                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(ScanDots, {
-                        points: laserData
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$Line$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Line"], {
+                        points: [
+                            [
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                1,
+                                0,
+                                0
+                            ]
+                        ],
+                        color: "#ff0000",
+                        lineWidth: 2
                     }, void 0, false, {
                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 245,
+                        lineNumber: 582,
+                        columnNumber: 9
+                    }, this),
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$Line$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Line"], {
+                        points: [
+                            [
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                1,
+                                0
+                            ]
+                        ],
+                        color: "#00ff00",
+                        lineWidth: 2
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 583,
+                        columnNumber: 9
+                    }, this),
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$Line$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Line"], {
+                        points: [
+                            [
+                                0,
+                                0,
+                                0
+                            ],
+                            [
+                                0,
+                                0,
+                                1
+                            ]
+                        ],
+                        color: "#0000ff",
+                        lineWidth: 2
+                    }, void 0, false, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 584,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 242,
-                columnNumber: 7
-            }, this),
-            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(Trail, {
-                positions: trail
-            }, void 0, false, {
-                fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 249,
+                lineNumber: 581,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$drei$2f$core$2f$OrbitControls$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["OrbitControls"], {
@@ -5993,30 +6566,62 @@ function Scene({ showGrid, follow }) {
                 enablePan: true,
                 enableZoom: true,
                 minDistance: 0.5,
-                maxDistance: 25,
-                maxPolarAngle: Math.PI / 2.05
+                maxDistance: 80,
+                maxPolarAngle: Math.PI / 2.01,
+                enableDamping: true,
+                dampingFactor: 0.1,
+                // RViz default: top-down slightly angled
+                target: [
+                    robotPos.x,
+                    0,
+                    -robotPos.y
+                ]
             }, void 0, false, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 251,
+                lineNumber: 587,
                 columnNumber: 7
             }, this)
         ]
     }, void 0, true);
 }
-_s1(Scene, "cDaH125SrQSdgrkfY2nobawxIAU=", false, function() {
+_s3(Scene, "+xEt6BISOIoOpaaHmIOQ2an3qH0=", false, function() {
     return [
         __TURBOPACK__imported__module__$5b$project$5d2f$store$2f$ros$2d$store$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRosStore"],
         __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$fiber$2f$dist$2f$events$2d$776716bd$2e$esm$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__F__as__useFrame$3e$__["useFrame"]
     ];
 });
-_c4 = Scene;
+_c6 = Scene;
 function ThreeJSViewer() {
-    _s2();
+    _s4();
     const { status } = (0, __TURBOPACK__imported__module__$5b$project$5d2f$store$2f$ros$2d$store$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRosStore"])();
     const [isFullscreen, setIsFullscreen] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(false);
     const [showGrid, setShowGrid] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(true);
-    const [followRobot, setFollowRobot] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(true);
+    const [showMap, setShowMap] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(true);
+    const [showTrajectory, setShowTrajectory] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(true);
+    const [accumulating, setAccumulating] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(true);
+    const [pointSize, setPointSize] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(3.0);
+    const [stats, setStats] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])({
+        pointCount: 0,
+        fps: 0
+    });
+    const [showCamera, setShowCamera] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(true);
+    const [hostname, setHostname] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])('localhost');
     const containerRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
+    const pointBuffer = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(new ScanRingBuffer());
+    // Get hostname client-side to avoid hydration mismatch
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
+        setHostname(window.location.hostname);
+    }, []);
+    const handleStats = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useCallback"])((s)=>{
+        setStats(s);
+    }, []);
+    const clearCloud = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useCallback"])(()=>{
+        pointBuffer.current.clear();
+        setStats((s)=>({
+                ...s,
+                pointCount: 0
+            }));
+    }, []);
     const toggleFullscreen = ()=>{
         if (!document.fullscreenElement) {
             containerRef.current?.requestFullscreen();
@@ -6026,52 +6631,60 @@ function ThreeJSViewer() {
             setIsFullscreen(false);
         }
     };
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
+        const onFs = ()=>setIsFullscreen(!!document.fullscreenElement);
+        document.addEventListener('fullscreenchange', onFs);
+        return ()=>document.removeEventListener('fullscreenchange', onFs);
+    }, []);
     return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
         ref: containerRef,
-        className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])("border rounded-lg bg-card overflow-hidden", isFullscreen && "fixed inset-0 z-50 rounded-none"),
+        className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])('border rounded-lg bg-[#2a2a2a] overflow-hidden', isFullscreen && 'fixed inset-0 z-50 rounded-none'),
         children: [
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                className: "flex items-center justify-between p-3 border-b border-border",
+                className: "flex items-center justify-between px-3 py-2 bg-[#3a3a3a] border-b border-[#555]",
                 children: [
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                         className: "flex items-center gap-2",
                         children: [
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$rotate$2d$3d$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Rotate3D$3e$__["Rotate3D"], {
-                                className: "w-5 h-5 text-primary"
+                                className: "w-4 h-4 text-cyan-400"
                             }, void 0, false, {
                                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                                lineNumber: 291,
+                                lineNumber: 662,
                                 columnNumber: 11
                             }, this),
-                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
-                                className: "font-semibold",
-                                children: "3D Визуализация"
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
+                                className: "font-bold text-sm text-white",
+                                children: "3D Карта"
                             }, void 0, false, {
                                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                                lineNumber: 292,
+                                lineNumber: 663,
                                 columnNumber: 11
                             }, this),
                             status === 'connected' && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
-                                className: "text-xs text-green-500 flex items-center gap-1",
+                                className: "text-[10px] text-green-400 flex items-center gap-1 ml-2",
                                 children: [
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
-                                        className: "w-2 h-2 bg-green-500 rounded-full animate-pulse"
+                                        className: "w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"
                                     }, void 0, false, {
                                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                                        lineNumber: 295,
+                                        lineNumber: 666,
                                         columnNumber: 15
                                     }, this),
-                                    "Live"
+                                    stats.pointCount,
+                                    " pts • ",
+                                    stats.fps,
+                                    " fps"
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                                lineNumber: 294,
+                                lineNumber: 665,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 290,
+                        lineNumber: 661,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6079,285 +6692,441 @@ function ThreeJSViewer() {
                         children: [
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
                                 onClick: ()=>setShowGrid(!showGrid),
-                                className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])("p-1.5 rounded-md transition-colors text-xs", showGrid ? "bg-primary/20 text-primary" : "hover:bg-accent text-muted-foreground"),
+                                className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])('p-1.5 rounded text-xs transition-colors', showGrid ? 'bg-cyan-600/30 text-cyan-300' : 'text-gray-400 hover:text-white'),
                                 title: "Сетка",
-                                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("svg", {
-                                    className: "w-4 h-4",
-                                    viewBox: "0 0 24 24",
-                                    fill: "none",
-                                    stroke: "currentColor",
-                                    strokeWidth: "2",
-                                    children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("path", {
-                                        d: "M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"
-                                    }, void 0, false, {
-                                        fileName: "[project]/components/ThreeJSViewer.tsx",
-                                        lineNumber: 310,
-                                        columnNumber: 108
-                                    }, this)
+                                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$layers$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Layers$3e$__["Layers"], {
+                                    className: "w-3.5 h-3.5"
                                 }, void 0, false, {
                                     fileName: "[project]/components/ThreeJSViewer.tsx",
-                                    lineNumber: 310,
+                                    lineNumber: 680,
                                     columnNumber: 13
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                                lineNumber: 302,
+                                lineNumber: 674,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
-                                onClick: ()=>setFollowRobot(!followRobot),
-                                className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])("p-1.5 rounded-md transition-colors text-xs", followRobot ? "bg-primary/20 text-primary" : "hover:bg-accent text-muted-foreground"),
-                                title: "Следить за роботом",
-                                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$eye$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Eye$3e$__["Eye"], {
-                                    className: "w-4 h-4"
+                                onClick: ()=>setShowMap(!showMap),
+                                className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])('p-1.5 rounded text-xs transition-colors', showMap ? 'bg-purple-600/30 text-purple-300' : 'text-gray-400 hover:text-white'),
+                                title: "Карта",
+                                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$map$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Map$3e$__["Map"], {
+                                    className: "w-3.5 h-3.5"
                                 }, void 0, false, {
                                     fileName: "[project]/components/ThreeJSViewer.tsx",
-                                    lineNumber: 320,
+                                    lineNumber: 688,
                                     columnNumber: 13
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                                lineNumber: 312,
+                                lineNumber: 682,
+                                columnNumber: 11
+                            }, this),
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
+                                onClick: ()=>setShowTrajectory(!showTrajectory),
+                                className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])('p-1.5 rounded text-xs transition-colors', showTrajectory ? 'bg-red-600/30 text-red-300' : 'text-gray-400 hover:text-white'),
+                                title: "Траектория",
+                                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$eye$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Eye$3e$__["Eye"], {
+                                    className: "w-3.5 h-3.5"
+                                }, void 0, false, {
+                                    fileName: "[project]/components/ThreeJSViewer.tsx",
+                                    lineNumber: 696,
+                                    columnNumber: 13
+                                }, this)
+                            }, void 0, false, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 690,
+                                columnNumber: 11
+                            }, this),
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
+                                onClick: ()=>setShowCamera(!showCamera),
+                                className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])('p-1.5 rounded text-xs transition-colors', showCamera ? 'bg-green-600/30 text-green-300' : 'text-gray-400 hover:text-white'),
+                                title: "Камера",
+                                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$camera$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Camera$3e$__["Camera"], {
+                                    className: "w-3.5 h-3.5"
+                                }, void 0, false, {
+                                    fileName: "[project]/components/ThreeJSViewer.tsx",
+                                    lineNumber: 704,
+                                    columnNumber: 13
+                                }, this)
+                            }, void 0, false, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 698,
+                                columnNumber: 11
+                            }, this),
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                                className: "w-px h-4 bg-[#555] mx-1"
+                            }, void 0, false, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 707,
+                                columnNumber: 11
+                            }, this),
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
+                                onClick: ()=>setAccumulating(!accumulating),
+                                className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])('flex items-center gap-1 px-2 py-1 rounded text-[10px] font-medium transition-colors', accumulating ? 'bg-green-600/30 text-green-300' : 'bg-yellow-600/30 text-yellow-300'),
+                                title: accumulating ? 'Накопление вкл' : 'Накопление пауза',
+                                children: [
+                                    accumulating ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$play$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Play$3e$__["Play"], {
+                                        className: "w-3 h-3"
+                                    }, void 0, false, {
+                                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                                        lineNumber: 716,
+                                        columnNumber: 29
+                                    }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$pause$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Pause$3e$__["Pause"], {
+                                        className: "w-3 h-3"
+                                    }, void 0, false, {
+                                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                                        lineNumber: 716,
+                                        columnNumber: 60
+                                    }, this),
+                                    accumulating ? 'REC' : 'STOP'
+                                ]
+                            }, void 0, true, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 710,
+                                columnNumber: 11
+                            }, this),
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
+                                onClick: clearCloud,
+                                className: "p-1.5 rounded text-gray-400 hover:text-red-400 hover:bg-red-600/20 transition-colors",
+                                title: "Очистить облако",
+                                children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$trash$2d$2$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Trash2$3e$__["Trash2"], {
+                                    className: "w-3.5 h-3.5"
+                                }, void 0, false, {
+                                    fileName: "[project]/components/ThreeJSViewer.tsx",
+                                    lineNumber: 726,
+                                    columnNumber: 13
+                                }, this)
+                            }, void 0, false, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 721,
+                                columnNumber: 11
+                            }, this),
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                                className: "w-px h-4 bg-[#555] mx-1"
+                            }, void 0, false, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 729,
+                                columnNumber: 11
+                            }, this),
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                                className: "flex items-center gap-1",
+                                children: [
+                                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
+                                        className: "text-[10px] text-gray-400",
+                                        children: "Size:"
+                                    }, void 0, false, {
+                                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                                        lineNumber: 733,
+                                        columnNumber: 13
+                                    }, this),
+                                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
+                                        type: "range",
+                                        min: "0.3",
+                                        max: "4.0",
+                                        step: "0.1",
+                                        value: pointSize,
+                                        onChange: (e)=>setPointSize(parseFloat(e.target.value)),
+                                        className: "w-16 h-1 accent-cyan-500"
+                                    }, void 0, false, {
+                                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                                        lineNumber: 734,
+                                        columnNumber: 13
+                                    }, this)
+                                ]
+                            }, void 0, true, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 732,
+                                columnNumber: 11
+                            }, this),
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                                className: "w-px h-4 bg-[#555] mx-1"
+                            }, void 0, false, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 745,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
                                 onClick: toggleFullscreen,
-                                className: "p-1.5 hover:bg-accent rounded-md transition-colors",
+                                className: "p-1.5 text-gray-400 hover:text-white rounded transition-colors",
                                 children: isFullscreen ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$minimize$2d$2$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Minimize2$3e$__["Minimize2"], {
-                                    className: "w-4 h-4"
+                                    className: "w-3.5 h-3.5"
                                 }, void 0, false, {
                                     fileName: "[project]/components/ThreeJSViewer.tsx",
-                                    lineNumber: 326,
+                                    lineNumber: 751,
                                     columnNumber: 29
                                 }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$maximize$2d$2$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Maximize2$3e$__["Maximize2"], {
-                                    className: "w-4 h-4"
+                                    className: "w-3.5 h-3.5"
                                 }, void 0, false, {
                                     fileName: "[project]/components/ThreeJSViewer.tsx",
-                                    lineNumber: 326,
-                                    columnNumber: 65
+                                    lineNumber: 751,
+                                    columnNumber: 69
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                                lineNumber: 322,
+                                lineNumber: 747,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 301,
+                        lineNumber: 672,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 289,
+                lineNumber: 660,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])("relative", isFullscreen ? "h-[calc(100vh-56px)]" : "aspect-video"),
+                className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])('relative', isFullscreen ? 'h-[calc(100vh-40px)]' : 'aspect-[16/9]'),
                 children: [
                     status !== 'connected' ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                        className: "absolute inset-0 flex items-center justify-center bg-[#1a1a2e]",
+                        className: "absolute inset-0 flex items-center justify-center bg-[#2a2a2a]",
                         children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                            className: "text-center",
+                            className: "text-center space-y-3",
                             children: [
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$rotate$2d$3d$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Rotate3D$3e$__["Rotate3D"], {
-                                    className: "w-12 h-12 text-muted-foreground mx-auto mb-2"
+                                    className: "w-12 h-12 text-gray-500 mx-auto"
                                 }, void 0, false, {
                                     fileName: "[project]/components/ThreeJSViewer.tsx",
-                                    lineNumber: 336,
+                                    lineNumber: 761,
                                     columnNumber: 15
                                 }, this),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
-                                    className: "text-muted-foreground text-sm",
+                                    className: "text-gray-400 text-sm",
                                     children: "Подключитесь к ROS"
                                 }, void 0, false, {
                                     fileName: "[project]/components/ThreeJSViewer.tsx",
-                                    lineNumber: 337,
+                                    lineNumber: 762,
+                                    columnNumber: 15
+                                }, this),
+                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
+                                    className: "text-gray-500 text-xs",
+                                    children: "для 3D визуализации облака точек"
+                                }, void 0, false, {
+                                    fileName: "[project]/components/ThreeJSViewer.tsx",
+                                    lineNumber: 763,
                                     columnNumber: 15
                                 }, this)
                             ]
                         }, void 0, true, {
                             fileName: "[project]/components/ThreeJSViewer.tsx",
-                            lineNumber: 335,
+                            lineNumber: 760,
                             columnNumber: 13
                         }, this)
                     }, void 0, false, {
                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 334,
+                        lineNumber: 759,
                         columnNumber: 11
                     }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f40$react$2d$three$2f$fiber$2f$dist$2f$react$2d$three$2d$fiber$2e$esm$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$locals$3e$__["Canvas"], {
                         camera: {
                             position: [
-                                2,
-                                3,
-                                2
+                                0,
+                                12,
+                                8
                             ],
-                            fov: 50
+                            fov: 50,
+                            near: 0.01,
+                            far: 200
                         },
                         gl: {
                             antialias: true,
-                            alpha: false
+                            alpha: false,
+                            powerPreference: 'high-performance'
                         },
                         style: {
-                            background: '#0f0f23'
+                            background: '#2a2a2a'
                         },
+                        dpr: [
+                            1,
+                            1.5
+                        ],
                         children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(Scene, {
                             showGrid: showGrid,
-                            follow: followRobot
+                            showMap: showMap,
+                            showTrajectory: showTrajectory,
+                            accumulating: accumulating,
+                            pointSize: pointSize,
+                            pointBuffer: pointBuffer,
+                            onStats: handleStats
                         }, void 0, false, {
                             fileName: "[project]/components/ThreeJSViewer.tsx",
-                            lineNumber: 348,
+                            lineNumber: 773,
                             columnNumber: 13
                         }, this)
                     }, void 0, false, {
                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 343,
+                        lineNumber: 767,
+                        columnNumber: 11
+                    }, this),
+                    status === 'connected' && showCamera && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                        className: "absolute bottom-2 left-2 w-48 h-36 rounded-lg overflow-hidden border-2 border-white/20 shadow-xl bg-black z-10",
+                        children: [
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("img", {
+                                src: `http://${hostname}:8080/stream?topic=/camera/color/image_raw&type=mjpeg&quality=20&width=240&height=180`,
+                                alt: "camera",
+                                className: "w-full h-full object-cover",
+                                onError: (e)=>{
+                                    const img = e.target;
+                                    if (img.src.includes('/color/')) {
+                                        img.src = img.src.replace('/color/', '/rgb/');
+                                    }
+                                }
+                            }, void 0, false, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 788,
+                                columnNumber: 13
+                            }, this),
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                                className: "absolute top-1 left-1 bg-black/70 text-white text-[9px] px-1.5 py-0.5 rounded font-mono",
+                                children: "Image"
+                            }, void 0, false, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 799,
+                                columnNumber: 13
+                            }, this)
+                        ]
+                    }, void 0, true, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 787,
                         columnNumber: 11
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                        className: "absolute bottom-3 left-3 bg-black/70 text-white px-3 py-2 rounded-md text-[10px] space-y-1",
+                        className: "absolute bottom-2 right-2 bg-black/60 text-white px-2 py-1.5 rounded text-[9px] z-10 border border-white/10",
                         children: [
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                 className: "font-bold mb-1",
-                                children: "3D PointCloud (C32)"
+                                children: "Height"
                             }, void 0, false, {
                                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                                lineNumber: 353,
+                                lineNumber: 807,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                                className: "flex items-center gap-2",
-                                children: [
-                                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
-                                        className: "w-2 h-2 rounded-full",
-                                        style: {
-                                            background: '#3366cc'
-                                        }
-                                    }, void 0, false, {
-                                        fileName: "[project]/components/ThreeJSViewer.tsx",
-                                        lineNumber: 355,
-                                        columnNumber: 13
-                                    }, this),
-                                    " Ниже лидара"
-                                ]
-                            }, void 0, true, {
+                                className: "h-24 w-3 rounded-sm",
+                                style: {
+                                    background: 'linear-gradient(to top, #0000ff, #00ffff, #00ff00, #ffff00, #ff0000)'
+                                }
+                            }, void 0, false, {
                                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                                lineNumber: 354,
+                                lineNumber: 808,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                                className: "flex items-center gap-2",
+                                className: "flex flex-col justify-between h-24 absolute right-8 top-6 text-[8px] text-gray-300",
                                 children: [
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
-                                        className: "w-2 h-2 rounded-full",
-                                        style: {
-                                            background: '#44bb44'
-                                        }
+                                        children: "2.0m"
                                     }, void 0, false, {
                                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                                        lineNumber: 358,
+                                        lineNumber: 815,
                                         columnNumber: 13
                                     }, this),
-                                    " Уровень пола"
+                                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
+                                        children: "1.0m"
+                                    }, void 0, false, {
+                                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                                        lineNumber: 816,
+                                        columnNumber: 13
+                                    }, this),
+                                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
+                                        children: "0.0m"
+                                    }, void 0, false, {
+                                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                                        lineNumber: 817,
+                                        columnNumber: 13
+                                    }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                                lineNumber: 357,
-                                columnNumber: 11
-                            }, this),
-                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                                className: "flex items-center gap-2",
-                                children: [
-                                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
-                                        className: "w-2 h-2 rounded-full",
-                                        style: {
-                                            background: '#ddcc22'
-                                        }
-                                    }, void 0, false, {
-                                        fileName: "[project]/components/ThreeJSViewer.tsx",
-                                        lineNumber: 361,
-                                        columnNumber: 13
-                                    }, this),
-                                    " Середина"
-                                ]
-                            }, void 0, true, {
-                                fileName: "[project]/components/ThreeJSViewer.tsx",
-                                lineNumber: 360,
-                                columnNumber: 11
-                            }, this),
-                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                                className: "flex items-center gap-2",
-                                children: [
-                                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
-                                        className: "w-2 h-2 rounded-full",
-                                        style: {
-                                            background: '#ee5522'
-                                        }
-                                    }, void 0, false, {
-                                        fileName: "[project]/components/ThreeJSViewer.tsx",
-                                        lineNumber: 364,
-                                        columnNumber: 13
-                                    }, this),
-                                    " Выше 0.5м"
-                                ]
-                            }, void 0, true, {
-                                fileName: "[project]/components/ThreeJSViewer.tsx",
-                                lineNumber: 363,
-                                columnNumber: 11
-                            }, this),
-                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                                className: "flex items-center gap-2",
-                                children: [
-                                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
-                                        className: "w-2 h-2 rounded-full",
-                                        style: {
-                                            background: '#ee2222'
-                                        }
-                                    }, void 0, false, {
-                                        fileName: "[project]/components/ThreeJSViewer.tsx",
-                                        lineNumber: 367,
-                                        columnNumber: 13
-                                    }, this),
-                                    " Потолок"
-                                ]
-                            }, void 0, true, {
-                                fileName: "[project]/components/ThreeJSViewer.tsx",
-                                lineNumber: 366,
+                                lineNumber: 814,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/ThreeJSViewer.tsx",
-                        lineNumber: 352,
+                        lineNumber: 806,
+                        columnNumber: 9
+                    }, this),
+                    /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                        className: "absolute bottom-0 left-0 right-0 bg-black/50 text-[9px] text-gray-400 px-2 py-0.5 flex items-center gap-4 font-mono z-10",
+                        children: [
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
+                                children: [
+                                    "Points: ",
+                                    stats.pointCount,
+                                    " / ",
+                                    TOTAL_BUFFER
+                                ]
+                            }, void 0, true, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 823,
+                                columnNumber: 11
+                            }, this),
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
+                                children: [
+                                    "FPS: ",
+                                    stats.fps
+                                ]
+                            }, void 0, true, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 824,
+                                columnNumber: 11
+                            }, this),
+                            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
+                                children: [
+                                    "Size: ",
+                                    pointSize.toFixed(1)
+                                ]
+                            }, void 0, true, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 825,
+                                columnNumber: 11
+                            }, this),
+                            accumulating && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
+                                className: "text-green-400",
+                                children: "● ACCUMULATING"
+                            }, void 0, false, {
+                                fileName: "[project]/components/ThreeJSViewer.tsx",
+                                lineNumber: 826,
+                                columnNumber: 28
+                            }, this)
+                        ]
+                    }, void 0, true, {
+                        fileName: "[project]/components/ThreeJSViewer.tsx",
+                        lineNumber: 822,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/ThreeJSViewer.tsx",
-                lineNumber: 332,
+                lineNumber: 757,
                 columnNumber: 7
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/components/ThreeJSViewer.tsx",
-        lineNumber: 281,
+        lineNumber: 652,
         columnNumber: 5
     }, this);
 }
-_s2(ThreeJSViewer, "JEp13gBjgLKCx7vEqSR0j06OSdY=", false, function() {
+_s4(ThreeJSViewer, "yAvxleMNamYJr/IJGOgzqpmPVOg=", false, function() {
     return [
         __TURBOPACK__imported__module__$5b$project$5d2f$store$2f$ros$2d$store$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRosStore"]
     ];
 });
-_c5 = ThreeJSViewer;
-var _c, _c1, _c2, _c3, _c4, _c5;
-__turbopack_refresh__.register(_c, "RobotModel");
-__turbopack_refresh__.register(_c1, "ScanDots");
-__turbopack_refresh__.register(_c2, "Trail");
-__turbopack_refresh__.register(_c3, "DistanceRings");
-__turbopack_refresh__.register(_c4, "Scene");
-__turbopack_refresh__.register(_c5, "ThreeJSViewer");
+_c7 = ThreeJSViewer;
+var _c, _c1, _c2, _c3, _c4, _c5, _c6, _c7;
+__turbopack_refresh__.register(_c, "AccumulatedCloud");
+__turbopack_refresh__.register(_c1, "MapOverlay");
+__turbopack_refresh__.register(_c2, "Wheel3D");
+__turbopack_refresh__.register(_c3, "RobotMarker");
+__turbopack_refresh__.register(_c4, "Trajectory");
+__turbopack_refresh__.register(_c5, "FloorGrid");
+__turbopack_refresh__.register(_c6, "Scene");
+__turbopack_refresh__.register(_c7, "ThreeJSViewer");
 
 })()),
 "[project]/components/NavigationMap.tsx [app-client] (ecmascript)": (({ r: __turbopack_require__, f: __turbopack_module_context__, i: __turbopack_import__, s: __turbopack_esm__, v: __turbopack_export_value__, n: __turbopack_export_namespace__, c: __turbopack_cache__, M: __turbopack_modules__, l: __turbopack_load__, j: __turbopack_dynamic__, P: __turbopack_resolve_absolute_path__, U: __turbopack_relative_url__, R: __turbopack_resolve_module_id_path__, g: global, __dirname, k: __turbopack_refresh__ }) => (() => {
@@ -6408,12 +7177,39 @@ function NavigationMap() {
     const [laserPoints, setLaserPoints] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])([]);
     const [savingMap, setSavingMap] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(false);
     const canvasRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
-    const mapCanvasRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
+    const pipCamRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
+    // Cleanup PIP MJPEG stream on unmount / disconnect
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
+        return ()=>{
+            if (pipCamRef.current) {
+                pipCamRef.current.src = '';
+                pipCamRef.current = null;
+            }
+        };
+    }, [
+        status
+    ]);
     // Subscribe to navigation topics
     (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
         if (!client || status !== 'connected') return;
-        // Odometry
+        // Robot pose — prefer map-frame corrected pose, fallback to odom
+        let hasMapPose = false;
+        // Primary: map-frame pose from robot_pose_publisher.py (5Hz, lightweight)
+        client.subscribe('/robot_pose_map', 'geometry_msgs/PoseStamped', (msg)=>{
+            const pose = msg;
+            const pos = pose.pose.position;
+            const q = pose.pose.orientation;
+            const yaw = Math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
+            setRobotPosition({
+                x: pos.x,
+                y: pos.y,
+                yaw
+            });
+            hasMapPose = true;
+        });
+        // Fallback: raw odometry (if map frame not available)
         client.subscribe('/odom', 'nav_msgs/Odometry', (msg)=>{
+            if (hasMapPose) return; // prefer map-frame pose
             const odom = msg;
             const pos = odom.pose.pose.position;
             const q = odom.pose.pose.orientation;
@@ -6488,13 +7284,15 @@ function NavigationMap() {
             }
         });
         // Laser scan (local coords — transform applied in SVG)
+        // NOTE: LiDAR is rotated 180° (π) relative to base_footprint (TF: yaw=3.14)
         client.subscribe('/scan_filtered', 'sensor_msgs/LaserScan', (msg)=>{
             const scan = msg;
             const points = [];
+            const laserYawOffset = Math.PI; // LiDAR mounted backwards (180°)
             for(let i = 0; i < scan.ranges.length; i += 4){
                 const r = scan.ranges[i];
                 if (r > 0.1 && r < scan.range_max) {
-                    const a = scan.angle_min + i * scan.angle_increment;
+                    const a = scan.angle_min + i * scan.angle_increment + laserYawOffset;
                     points.push({
                         x: r * Math.cos(a),
                         y: r * Math.sin(a)
@@ -6504,6 +7302,7 @@ function NavigationMap() {
             setLaserPoints(points);
         });
         return ()=>{
+            client.unsubscribe('/robot_pose_map');
             client.unsubscribe('/odom');
             client.unsubscribe('/map');
             client.unsubscribe('/global_costmap/costmap');
@@ -6515,10 +7314,14 @@ function NavigationMap() {
         client,
         status
     ]);
-    // Render map image
+    // Render map to data URL for SVG <image>
+    const [mapImageUrl, setMapImageUrl] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(null);
     (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
-        if (!mapCanvasRef.current || !mapData) return;
-        const canvas = mapCanvasRef.current;
+        if (!mapData) {
+            setMapImageUrl(null);
+            return;
+        }
+        const canvas = document.createElement('canvas');
         canvas.width = mapData.width;
         canvas.height = mapData.height;
         const ctx = canvas.getContext('2d');
@@ -6547,6 +7350,7 @@ function NavigationMap() {
             }
         }
         ctx.putImageData(imageData, 0, 0);
+        setMapImageUrl(canvas.toDataURL());
     }, [
         mapData
     ]);
@@ -6594,13 +7398,31 @@ function NavigationMap() {
     const refMap = mapData || costmap;
     // Handle click on map to set goal
     const handleMapClick = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useCallback"])((e)=>{
-        if (!isSettingGoal || !refMap || !client) return;
+        if (!isSettingGoal || !client) return;
         const rect = e.currentTarget.getBoundingClientRect();
         const px = e.clientX - rect.left;
         const py = e.clientY - rect.top;
-        // Convert pixel to map coordinates
-        const mapX = refMap.origin.x + px / rect.width * refMap.width * refMap.resolution;
-        const mapY = refMap.origin.y + (rect.height - py) / rect.height * refMap.height * refMap.resolution;
+        // viewBox is 8x8 meters (square). Container is 16:9.
+        // preserveAspectRatio="xMidYMid meet" scales uniformly to fit, centering the square.
+        const svgSize = 8; // viewBox width = height = 8m
+        const scale = Math.min(rect.width, rect.height) / svgSize;
+        const displayW = svgSize * scale;
+        const displayH = svgSize * scale;
+        const padX = (rect.width - displayW) / 2;
+        const padY = (rect.height - displayH) / 2;
+        // Convert pixel to SVG viewBox coordinates
+        const svgX = (px - padX) / scale; // 0..8
+        const svgY = (py - padY) / scale; // 0..8
+        // Convert to map coordinates (viewBox origin is robotX-4, -(robotY+4))
+        const mapX = robotPosition.x - 4 + svgX;
+        const mapY = robotPosition.y + 4 - svgY;
+        // Limit distance — don't send goals to unknown areas
+        const dist = Math.sqrt((mapX - robotPosition.x) ** 2 + (mapY - robotPosition.y) ** 2);
+        if (dist > 3.0) {
+            setNavStatus('⚠️ Слишком далеко! Кликните ближе к роботу (макс 3м)');
+            setTimeout(()=>setNavStatus(''), 3000);
+            return;
+        }
         // Calculate yaw towards goal from current robot position
         const dx = mapX - robotPosition.x;
         const dy = mapY - robotPosition.y;
@@ -6621,6 +7443,7 @@ function NavigationMap() {
         // Send goal directly to move_base
         client.publish('/move_base_simple/goal', 'geometry_msgs/PoseStamped', {
             header: {
+                seq: 0,
                 frame_id: 'map',
                 stamp: {
                     secs: 0,
@@ -6644,7 +7467,6 @@ function NavigationMap() {
         setIsNavigating(true);
     }, [
         isSettingGoal,
-        refMap,
         client,
         robotPosition
     ]);
@@ -6673,10 +7495,11 @@ function NavigationMap() {
         if (!client || status !== 'connected') return;
         client.publish('/move_base_simple/goal', 'geometry_msgs/PoseStamped', {
             header: {
+                seq: 0,
                 frame_id: 'map',
                 stamp: {
-                    sec: 0,
-                    nanosec: 0
+                    secs: 0,
+                    nsecs: 0
                 }
             },
             pose: {
@@ -6737,7 +7560,7 @@ function NavigationMap() {
                                 className: "w-5 h-5 text-primary"
                             }, void 0, false, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 333,
+                                lineNumber: 384,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
@@ -6745,7 +7568,7 @@ function NavigationMap() {
                                 children: "Карта навигации"
                             }, void 0, false, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 334,
+                                lineNumber: 385,
                                 columnNumber: 11
                             }, this),
                             isNavigating && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -6755,20 +7578,20 @@ function NavigationMap() {
                                         className: "w-2 h-2 bg-green-500 rounded-full animate-pulse"
                                     }, void 0, false, {
                                         fileName: "[project]/components/NavigationMap.tsx",
-                                        lineNumber: 337,
+                                        lineNumber: 388,
                                         columnNumber: 15
                                     }, this),
                                     "Навигация"
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 336,
+                                lineNumber: 387,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/NavigationMap.tsx",
-                        lineNumber: 332,
+                        lineNumber: 383,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6781,18 +7604,18 @@ function NavigationMap() {
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/components/NavigationMap.tsx",
-                                    lineNumber: 351,
+                                    lineNumber: 402,
                                     columnNumber: 28
                                 }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$eye$2d$off$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__EyeOff$3e$__["EyeOff"], {
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/components/NavigationMap.tsx",
-                                    lineNumber: 351,
+                                    lineNumber: 402,
                                     columnNumber: 58
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 344,
+                                lineNumber: 395,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -6801,7 +7624,7 @@ function NavigationMap() {
                                 children: "Path"
                             }, void 0, false, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 353,
+                                lineNumber: 404,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -6810,19 +7633,19 @@ function NavigationMap() {
                                 children: "Goals"
                             }, void 0, false, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 362,
+                                lineNumber: 413,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/NavigationMap.tsx",
-                        lineNumber: 343,
+                        lineNumber: 394,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/NavigationMap.tsx",
-                lineNumber: 331,
+                lineNumber: 382,
                 columnNumber: 7
             }, this),
             navStatus && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6830,7 +7653,7 @@ function NavigationMap() {
                 children: navStatus
             }, void 0, false, {
                 fileName: "[project]/components/NavigationMap.tsx",
-                lineNumber: 376,
+                lineNumber: 427,
                 columnNumber: 9
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6845,7 +7668,7 @@ function NavigationMap() {
                                 className: "w-12 h-12 text-muted-foreground mx-auto mb-2"
                             }, void 0, false, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 398,
+                                lineNumber: 449,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -6853,35 +7676,24 @@ function NavigationMap() {
                                 children: "Подключитесь к ROS для навигации"
                             }, void 0, false, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 399,
+                                lineNumber: 450,
                                 columnNumber: 15
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/NavigationMap.tsx",
-                        lineNumber: 397,
+                        lineNumber: 448,
                         columnNumber: 13
                     }, this)
                 }, void 0, false, {
                     fileName: "[project]/components/NavigationMap.tsx",
-                    lineNumber: 396,
+                    lineNumber: 447,
                     columnNumber: 11
                 }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Fragment"], {
                     children: [
-                        mapData && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("canvas", {
-                            ref: mapCanvasRef,
-                            className: "absolute inset-0 w-full h-full",
-                            style: {
-                                imageRendering: 'pixelated'
-                            }
-                        }, void 0, false, {
-                            fileName: "[project]/components/NavigationMap.tsx",
-                            lineNumber: 406,
-                            columnNumber: 15
-                        }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("svg", {
                             className: "absolute inset-0 w-full h-full",
-                            viewBox: refMap ? `${refMap.origin.x} ${-(refMap.origin.y + refMap.height * refMap.resolution)} ${refMap.width * refMap.resolution} ${refMap.height * refMap.resolution}` : '-5 -5 10 10',
+                            viewBox: `${robotPosition.x - 4} ${-(robotPosition.y + 4)} 8 8`,
                             preserveAspectRatio: "xMidYMid meet",
                             children: [
                                 !mapData && Array.from({
@@ -6897,7 +7709,7 @@ function NavigationMap() {
                                                 strokeWidth: 0.02
                                             }, void 0, false, {
                                                 fileName: "[project]/components/NavigationMap.tsx",
-                                                lineNumber: 420,
+                                                lineNumber: 463,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("line", {
@@ -6909,15 +7721,29 @@ function NavigationMap() {
                                                 strokeWidth: 0.02
                                             }, void 0, false, {
                                                 fileName: "[project]/components/NavigationMap.tsx",
-                                                lineNumber: 421,
+                                                lineNumber: 464,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, v, true, {
                                         fileName: "[project]/components/NavigationMap.tsx",
-                                        lineNumber: 419,
+                                        lineNumber: 462,
                                         columnNumber: 17
                                     }, this)),
+                                mapImageUrl && mapData && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("image", {
+                                    href: mapImageUrl,
+                                    x: mapData.origin.x,
+                                    y: -(mapData.origin.y + mapData.height * mapData.resolution),
+                                    width: mapData.width * mapData.resolution,
+                                    height: mapData.height * mapData.resolution,
+                                    style: {
+                                        imageRendering: 'pixelated'
+                                    }
+                                }, void 0, false, {
+                                    fileName: "[project]/components/NavigationMap.tsx",
+                                    lineNumber: 470,
+                                    columnNumber: 17
+                                }, this),
                                 showPath && currentPath.length > 1 && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("polyline", {
                                     points: currentPath.map((p)=>`${p.x},${-p.y}`).join(' '),
                                     fill: "none",
@@ -6927,7 +7753,7 @@ function NavigationMap() {
                                     strokeDasharray: "0.08,0.04"
                                 }, void 0, false, {
                                     fileName: "[project]/components/NavigationMap.tsx",
-                                    lineNumber: 427,
+                                    lineNumber: 482,
                                     columnNumber: 17
                                 }, this),
                                 laserPoints.map((p, i)=>{
@@ -6941,7 +7767,7 @@ function NavigationMap() {
                                         opacity: 0.5
                                     }, i, false, {
                                         fileName: "[project]/components/NavigationMap.tsx",
-                                        lineNumber: 438,
+                                        lineNumber: 493,
                                         columnNumber: 24
                                     }, this);
                                 }),
@@ -6963,7 +7789,7 @@ function NavigationMap() {
                                                         repeatCount: "indefinite"
                                                     }, void 0, false, {
                                                         fileName: "[project]/components/NavigationMap.tsx",
-                                                        lineNumber: 448,
+                                                        lineNumber: 503,
                                                         columnNumber: 23
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("animate", {
@@ -6973,13 +7799,13 @@ function NavigationMap() {
                                                         repeatCount: "indefinite"
                                                     }, void 0, false, {
                                                         fileName: "[project]/components/NavigationMap.tsx",
-                                                        lineNumber: 449,
+                                                        lineNumber: 504,
                                                         columnNumber: 23
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/components/NavigationMap.tsx",
-                                                lineNumber: 446,
+                                                lineNumber: 501,
                                                 columnNumber: 21
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("circle", {
@@ -6992,7 +7818,7 @@ function NavigationMap() {
                                                 strokeWidth: 0.02
                                             }, void 0, false, {
                                                 fileName: "[project]/components/NavigationMap.tsx",
-                                                lineNumber: 452,
+                                                lineNumber: 507,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("line", {
@@ -7004,48 +7830,71 @@ function NavigationMap() {
                                                 strokeWidth: 0.02
                                             }, void 0, false, {
                                                 fileName: "[project]/components/NavigationMap.tsx",
-                                                lineNumber: 457,
+                                                lineNumber: 512,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, goal.id, true, {
                                         fileName: "[project]/components/NavigationMap.tsx",
-                                        lineNumber: 443,
+                                        lineNumber: 498,
                                         columnNumber: 17
                                     }, this)),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("g", {
-                                    transform: `translate(${robotPosition.x}, ${-robotPosition.y}) rotate(${-robotPosition.yaw * 180 / Math.PI})`,
+                                    transform: `translate(${robotPosition.x}, ${-robotPosition.y})`,
                                     children: [
-                                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("polygon", {
-                                            points: "0.15,0 -0.08,0.1 -0.08,-0.1",
-                                            fill: "#22c55e",
-                                            stroke: "white",
-                                            strokeWidth: 0.015
-                                        }, void 0, false, {
-                                            fileName: "[project]/components/NavigationMap.tsx",
-                                            lineNumber: 466,
-                                            columnNumber: 17
-                                        }, this),
                                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("circle", {
                                             cx: 0,
                                             cy: 0,
-                                            r: 0.04,
-                                            fill: "white"
+                                            r: 3,
+                                            fill: "none",
+                                            stroke: "#3b82f6",
+                                            strokeWidth: 0.03,
+                                            strokeDasharray: "0.15,0.1",
+                                            opacity: 0.3
                                         }, void 0, false, {
                                             fileName: "[project]/components/NavigationMap.tsx",
-                                            lineNumber: 467,
+                                            lineNumber: 522,
+                                            columnNumber: 17
+                                        }, this),
+                                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("g", {
+                                            transform: `rotate(${-robotPosition.yaw * 180 / Math.PI})`,
+                                            children: [
+                                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("polygon", {
+                                                    points: "0.25,0 -0.12,0.15 -0.12,-0.15",
+                                                    fill: "#22c55e",
+                                                    stroke: "white",
+                                                    strokeWidth: 0.02
+                                                }, void 0, false, {
+                                                    fileName: "[project]/components/NavigationMap.tsx",
+                                                    lineNumber: 525,
+                                                    columnNumber: 19
+                                                }, this),
+                                                /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("circle", {
+                                                    cx: 0,
+                                                    cy: 0,
+                                                    r: 0.06,
+                                                    fill: "white"
+                                                }, void 0, false, {
+                                                    fileName: "[project]/components/NavigationMap.tsx",
+                                                    lineNumber: 526,
+                                                    columnNumber: 19
+                                                }, this)
+                                            ]
+                                        }, void 0, true, {
+                                            fileName: "[project]/components/NavigationMap.tsx",
+                                            lineNumber: 524,
                                             columnNumber: 17
                                         }, this)
                                     ]
                                 }, void 0, true, {
                                     fileName: "[project]/components/NavigationMap.tsx",
-                                    lineNumber: 465,
+                                    lineNumber: 520,
                                     columnNumber: 15
                                 }, this)
                             ]
                         }, void 0, true, {
                             fileName: "[project]/components/NavigationMap.tsx",
-                            lineNumber: 413,
+                            lineNumber: 456,
                             columnNumber: 13
                         }, this),
                         isSettingGoal && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7053,13 +7902,14 @@ function NavigationMap() {
                             children: "🎯 Кликните на карту — робот поедет туда"
                         }, void 0, false, {
                             fileName: "[project]/components/NavigationMap.tsx",
-                            lineNumber: 473,
+                            lineNumber: 533,
                             columnNumber: 15
                         }, this),
                         status === 'connected' && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                             className: "absolute bottom-2 right-2 w-48 h-36 rounded-lg overflow-hidden border-2 border-white/30 shadow-lg bg-black z-10",
                             children: [
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("img", {
+                                    ref: pipCamRef,
                                     src: `http://${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}:8080/stream?topic=/camera/color/image_raw&type=mjpeg&quality=15&width=240&height=180`,
                                     alt: "camera",
                                     className: "w-full h-full object-cover",
@@ -7072,7 +7922,7 @@ function NavigationMap() {
                                     }
                                 }, void 0, false, {
                                     fileName: "[project]/components/NavigationMap.tsx",
-                                    lineNumber: 481,
+                                    lineNumber: 541,
                                     columnNumber: 17
                                 }, this),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7080,20 +7930,20 @@ function NavigationMap() {
                                     children: "📷 LIVE"
                                 }, void 0, false, {
                                     fileName: "[project]/components/NavigationMap.tsx",
-                                    lineNumber: 493,
+                                    lineNumber: 554,
                                     columnNumber: 17
                                 }, this)
                             ]
                         }, void 0, true, {
                             fileName: "[project]/components/NavigationMap.tsx",
-                            lineNumber: 480,
+                            lineNumber: 540,
                             columnNumber: 15
                         }, this)
                     ]
                 }, void 0, true)
             }, void 0, false, {
                 fileName: "[project]/components/NavigationMap.tsx",
-                lineNumber: 388,
+                lineNumber: 439,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7111,14 +7961,14 @@ function NavigationMap() {
                                         className: "w-4 h-4 inline mr-2"
                                     }, void 0, false, {
                                         fileName: "[project]/components/NavigationMap.tsx",
-                                        lineNumber: 517,
+                                        lineNumber: 578,
                                         columnNumber: 13
                                     }, this),
                                     isSettingGoal ? '🎯 Кликните на карту' : 'Задать цель'
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 506,
+                                lineNumber: 567,
                                 columnNumber: 11
                             }, this),
                             isNavigating && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -7129,14 +7979,14 @@ function NavigationMap() {
                                         className: "w-4 h-4 inline mr-2"
                                     }, void 0, false, {
                                         fileName: "[project]/components/NavigationMap.tsx",
-                                        lineNumber: 527,
+                                        lineNumber: 588,
                                         columnNumber: 15
                                     }, this),
                                     "Стоп"
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 523,
+                                lineNumber: 584,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -7148,18 +7998,18 @@ function NavigationMap() {
                                     className: "w-4 h-4 animate-spin"
                                 }, void 0, false, {
                                     fileName: "[project]/components/NavigationMap.tsx",
-                                    lineNumber: 539,
+                                    lineNumber: 600,
                                     columnNumber: 26
                                 }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$flag$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Flag$3e$__["Flag"], {
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/components/NavigationMap.tsx",
-                                    lineNumber: 539,
+                                    lineNumber: 600,
                                     columnNumber: 75
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 533,
+                                lineNumber: 594,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -7170,18 +8020,18 @@ function NavigationMap() {
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/components/NavigationMap.tsx",
-                                    lineNumber: 547,
+                                    lineNumber: 608,
                                     columnNumber: 13
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 542,
+                                lineNumber: 603,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/NavigationMap.tsx",
-                        lineNumber: 504,
+                        lineNumber: 565,
                         columnNumber: 9
                     }, this),
                     goals.length > 0 && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7193,7 +8043,7 @@ function NavigationMap() {
                                         className: (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$utils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["cn"])("w-2 h-2 rounded-full", goal.status === 'active' && "bg-blue-500 animate-pulse", goal.status === 'completed' && "bg-green-500", goal.status === 'failed' && "bg-red-500", goal.status === 'pending' && "bg-yellow-500")
                                     }, void 0, false, {
                                         fileName: "[project]/components/NavigationMap.tsx",
-                                        lineNumber: 556,
+                                        lineNumber: 617,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -7207,7 +8057,7 @@ function NavigationMap() {
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/components/NavigationMap.tsx",
-                                        lineNumber: 563,
+                                        lineNumber: 624,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -7215,18 +8065,18 @@ function NavigationMap() {
                                         children: goal.status === 'active' ? 'едем' : goal.status === 'completed' ? '✓' : goal.status === 'failed' ? '✗' : 'ждём'
                                     }, void 0, false, {
                                         fileName: "[project]/components/NavigationMap.tsx",
-                                        lineNumber: 564,
+                                        lineNumber: 625,
                                         columnNumber: 17
                                     }, this)
                                 ]
                             }, goal.id, true, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 555,
+                                lineNumber: 616,
                                 columnNumber: 15
                             }, this))
                     }, void 0, false, {
                         fileName: "[project]/components/NavigationMap.tsx",
-                        lineNumber: 553,
+                        lineNumber: 614,
                         columnNumber: 11
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7244,36 +8094,36 @@ function NavigationMap() {
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 574,
+                                lineNumber: 635,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                 children: mapData ? `Карта: ${mapData.width}×${mapData.height}` : 'Нет карты'
                             }, void 0, false, {
                                 fileName: "[project]/components/NavigationMap.tsx",
-                                lineNumber: 577,
+                                lineNumber: 638,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/NavigationMap.tsx",
-                        lineNumber: 573,
+                        lineNumber: 634,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/NavigationMap.tsx",
-                lineNumber: 503,
+                lineNumber: 564,
                 columnNumber: 7
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/components/NavigationMap.tsx",
-        lineNumber: 329,
+        lineNumber: 380,
         columnNumber: 5
     }, this);
 }
-_s(NavigationMap, "zAc7VCq+UeIM0Chh9oTHlOEimBk=", false, function() {
+_s(NavigationMap, "sNFea+GeQ+iALDeJEyvT+hGm3KQ=", false, function() {
     return [
         __TURBOPACK__imported__module__$5b$project$5d2f$store$2f$ros$2d$store$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRosStore"]
     ];
@@ -8733,6 +9583,36 @@ function MissionPlanner() {
     }, [
         missions
     ]);
+    // Send waypoint to navigation
+    const sendWaypoint = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useCallback"])((waypoint)=>{
+        if (!client || status !== 'connected') return;
+        client.publish('/move_base_simple/goal', 'geometry_msgs/PoseStamped', {
+            header: {
+                seq: 0,
+                frame_id: 'map',
+                stamp: {
+                    secs: 0,
+                    nsecs: 0
+                }
+            },
+            pose: {
+                position: {
+                    x: waypoint.x,
+                    y: waypoint.y,
+                    z: 0
+                },
+                orientation: {
+                    x: 0,
+                    y: 0,
+                    z: Math.sin(waypoint.yaw / 2),
+                    w: Math.cos(waypoint.yaw / 2)
+                }
+            }
+        });
+    }, [
+        client,
+        status
+    ]);
     // Subscribe to move_base status
     (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])(()=>{
         if (!client || !isRunning) return;
@@ -8757,7 +9637,8 @@ function MissionPlanner() {
         client,
         isRunning,
         currentMission,
-        currentWaypointIndex
+        currentWaypointIndex,
+        sendWaypoint
     ]);
     // Add waypoint to current mission
     const addWaypoint = ()=>{
@@ -8854,40 +9735,14 @@ function MissionPlanner() {
         // Send first waypoint
         sendWaypoint(currentMission.waypoints[0]);
     };
-    // Send waypoint to navigation
-    const sendWaypoint = (waypoint)=>{
-        if (!client || status !== 'connected') return;
-        client.publish('/move_base_simple/goal', 'geometry_msgs/PoseStamped', {
-            header: {
-                frame_id: 'map',
-                stamp: {
-                    sec: 0,
-                    nanosec: 0
-                }
-            },
-            pose: {
-                position: {
-                    x: waypoint.x,
-                    y: waypoint.y,
-                    z: 0
-                },
-                orientation: {
-                    x: 0,
-                    y: 0,
-                    z: Math.sin(waypoint.yaw / 2),
-                    w: Math.cos(waypoint.yaw / 2)
-                }
-            }
-        });
-    };
     // Stop mission — cancel active navigation
     const stopMission = ()=>{
         if (client && status === 'connected') {
             // Cancel the active move_base goal
             client.publish('/move_base/cancel', 'actionlib_msgs/GoalID', {
                 stamp: {
-                    sec: 0,
-                    nanosec: 0
+                    secs: 0,
+                    nsecs: 0
                 },
                 id: ''
             });
@@ -8908,7 +9763,7 @@ function MissionPlanner() {
                                 className: "w-5 h-5 text-primary"
                             }, void 0, false, {
                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                lineNumber: 229,
+                                lineNumber: 232,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
@@ -8916,13 +9771,13 @@ function MissionPlanner() {
                                 children: "Планировщик миссий"
                             }, void 0, false, {
                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                lineNumber: 230,
+                                lineNumber: 233,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/MissionPlanner.tsx",
-                        lineNumber: 228,
+                        lineNumber: 231,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8935,23 +9790,23 @@ function MissionPlanner() {
                                 className: "w-4 h-4"
                             }, void 0, false, {
                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                lineNumber: 239,
+                                lineNumber: 242,
                                 columnNumber: 13
                             }, this)
                         }, void 0, false, {
                             fileName: "[project]/components/MissionPlanner.tsx",
-                            lineNumber: 234,
+                            lineNumber: 237,
                             columnNumber: 11
                         }, this)
                     }, void 0, false, {
                         fileName: "[project]/components/MissionPlanner.tsx",
-                        lineNumber: 233,
+                        lineNumber: 236,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/MissionPlanner.tsx",
-                lineNumber: 227,
+                lineNumber: 230,
                 columnNumber: 7
             }, this),
             status !== 'connected' ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8959,7 +9814,7 @@ function MissionPlanner() {
                 children: "Connect to ROS to plan missions"
             }, void 0, false, {
                 fileName: "[project]/components/MissionPlanner.tsx",
-                lineNumber: 245,
+                lineNumber: 248,
                 columnNumber: 9
             }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Fragment"], {
                 children: [
@@ -8976,7 +9831,7 @@ function MissionPlanner() {
                                     className: "flex-1 px-3 py-2 bg-background border rounded-md text-sm"
                                 }, void 0, false, {
                                     fileName: "[project]/components/MissionPlanner.tsx",
-                                    lineNumber: 254,
+                                    lineNumber: 257,
                                     columnNumber: 17
                                 }, this),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -8985,18 +9840,18 @@ function MissionPlanner() {
                                     children: "Create"
                                 }, void 0, false, {
                                     fileName: "[project]/components/MissionPlanner.tsx",
-                                    lineNumber: 261,
+                                    lineNumber: 264,
                                     columnNumber: 17
                                 }, this)
                             ]
                         }, void 0, true, {
                             fileName: "[project]/components/MissionPlanner.tsx",
-                            lineNumber: 253,
+                            lineNumber: 256,
                             columnNumber: 15
                         }, this)
                     }, void 0, false, {
                         fileName: "[project]/components/MissionPlanner.tsx",
-                        lineNumber: 252,
+                        lineNumber: 255,
                         columnNumber: 13
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9011,7 +9866,7 @@ function MissionPlanner() {
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                lineNumber: 273,
+                                lineNumber: 276,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9024,7 +9879,7 @@ function MissionPlanner() {
                                                 className: "w-3 h-3"
                                             }, void 0, false, {
                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                lineNumber: 286,
+                                                lineNumber: 289,
                                                 columnNumber: 19
                                             }, this),
                                             mission.name,
@@ -9037,24 +9892,24 @@ function MissionPlanner() {
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                lineNumber: 288,
+                                                lineNumber: 291,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, mission.id, true, {
                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                        lineNumber: 276,
+                                        lineNumber: 279,
                                         columnNumber: 17
                                     }, this))
                             }, void 0, false, {
                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                lineNumber: 274,
+                                lineNumber: 277,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/MissionPlanner.tsx",
-                        lineNumber: 272,
+                        lineNumber: 275,
                         columnNumber: 11
                     }, this),
                     currentMission && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Fragment"], {
@@ -9070,14 +9925,14 @@ function MissionPlanner() {
                                                 className: "w-4 h-4"
                                             }, void 0, false, {
                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                lineNumber: 310,
+                                                lineNumber: 313,
                                                 columnNumber: 21
                                             }, this),
                                             "Stop Mission"
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                        lineNumber: 306,
+                                        lineNumber: 309,
                                         columnNumber: 19
                                     }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
                                         onClick: startMission,
@@ -9088,14 +9943,14 @@ function MissionPlanner() {
                                                 className: "w-4 h-4"
                                             }, void 0, false, {
                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                lineNumber: 319,
+                                                lineNumber: 322,
                                                 columnNumber: 21
                                             }, this),
                                             "Start Mission"
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                        lineNumber: 314,
+                                        lineNumber: 317,
                                         columnNumber: 19
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -9106,12 +9961,12 @@ function MissionPlanner() {
                                             className: "w-4 h-4"
                                         }, void 0, false, {
                                             fileName: "[project]/components/MissionPlanner.tsx",
-                                            lineNumber: 329,
+                                            lineNumber: 332,
                                             columnNumber: 19
                                         }, this)
                                     }, void 0, false, {
                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                        lineNumber: 324,
+                                        lineNumber: 327,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -9122,18 +9977,18 @@ function MissionPlanner() {
                                             className: "w-4 h-4"
                                         }, void 0, false, {
                                             fileName: "[project]/components/MissionPlanner.tsx",
-                                            lineNumber: 337,
+                                            lineNumber: 340,
                                             columnNumber: 19
                                         }, this)
                                     }, void 0, false, {
                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                        lineNumber: 332,
+                                        lineNumber: 335,
                                         columnNumber: 17
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                lineNumber: 304,
+                                lineNumber: 307,
                                 columnNumber: 15
                             }, this),
                             isRunning && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9147,7 +10002,7 @@ function MissionPlanner() {
                                                 children: "Mission Running"
                                             }, void 0, false, {
                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                lineNumber: 345,
+                                                lineNumber: 348,
                                                 columnNumber: 21
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -9159,13 +10014,13 @@ function MissionPlanner() {
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                lineNumber: 346,
+                                                lineNumber: 349,
                                                 columnNumber: 21
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                        lineNumber: 344,
+                                        lineNumber: 347,
                                         columnNumber: 19
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9177,18 +10032,18 @@ function MissionPlanner() {
                                             }
                                         }, void 0, false, {
                                             fileName: "[project]/components/MissionPlanner.tsx",
-                                            lineNumber: 351,
+                                            lineNumber: 354,
                                             columnNumber: 21
                                         }, this)
                                     }, void 0, false, {
                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                        lineNumber: 350,
+                                        lineNumber: 353,
                                         columnNumber: 19
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                lineNumber: 343,
+                                lineNumber: 346,
                                 columnNumber: 17
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9206,7 +10061,7 @@ function MissionPlanner() {
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                lineNumber: 364,
+                                                lineNumber: 367,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -9215,13 +10070,13 @@ function MissionPlanner() {
                                                 children: "+ Add Waypoint"
                                             }, void 0, false, {
                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                lineNumber: 367,
+                                                lineNumber: 370,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                        lineNumber: 363,
+                                        lineNumber: 366,
                                         columnNumber: 17
                                     }, this),
                                     currentMission.waypoints.length === 0 ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9229,7 +10084,7 @@ function MissionPlanner() {
                                         children: 'No waypoints. Click "Add Waypoint" to start planning.'
                                     }, void 0, false, {
                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                        lineNumber: 376,
+                                        lineNumber: 379,
                                         columnNumber: 19
                                     }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                         className: "space-y-2 max-h-60 overflow-y-auto",
@@ -9247,14 +10102,14 @@ function MissionPlanner() {
                                                                         children: index + 1
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 392,
+                                                                        lineNumber: 395,
                                                                         columnNumber: 29
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$map$2d$pin$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__MapPin$3e$__["MapPin"], {
                                                                         className: "w-4 h-4 text-muted-foreground"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 395,
+                                                                        lineNumber: 398,
                                                                         columnNumber: 29
                                                                     }, this),
                                                                     isRunning && currentWaypointIndex === index && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -9262,13 +10117,13 @@ function MissionPlanner() {
                                                                         children: "Active"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 397,
+                                                                        lineNumber: 400,
                                                                         columnNumber: 31
                                                                     }, this)
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                                lineNumber: 391,
+                                                                lineNumber: 394,
                                                                 columnNumber: 27
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9282,12 +10137,12 @@ function MissionPlanner() {
                                                                             className: "w-3 h-3"
                                                                         }, void 0, false, {
                                                                             fileName: "[project]/components/MissionPlanner.tsx",
-                                                                            lineNumber: 407,
+                                                                            lineNumber: 410,
                                                                             columnNumber: 31
                                                                         }, this)
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 402,
+                                                                        lineNumber: 405,
                                                                         columnNumber: 29
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -9298,12 +10153,12 @@ function MissionPlanner() {
                                                                             className: "w-3 h-3"
                                                                         }, void 0, false, {
                                                                             fileName: "[project]/components/MissionPlanner.tsx",
-                                                                            lineNumber: 414,
+                                                                            lineNumber: 417,
                                                                             columnNumber: 31
                                                                         }, this)
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 409,
+                                                                        lineNumber: 412,
                                                                         columnNumber: 29
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -9313,24 +10168,24 @@ function MissionPlanner() {
                                                                             className: "w-3 h-3"
                                                                         }, void 0, false, {
                                                                             fileName: "[project]/components/MissionPlanner.tsx",
-                                                                            lineNumber: 420,
+                                                                            lineNumber: 423,
                                                                             columnNumber: 31
                                                                         }, this)
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 416,
+                                                                        lineNumber: 419,
                                                                         columnNumber: 29
                                                                     }, this)
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                                lineNumber: 401,
+                                                                lineNumber: 404,
                                                                 columnNumber: 27
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                        lineNumber: 390,
+                                                        lineNumber: 393,
                                                         columnNumber: 25
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9343,7 +10198,7 @@ function MissionPlanner() {
                                                                         children: "X"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 428,
+                                                                        lineNumber: 431,
                                                                         columnNumber: 29
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -9356,13 +10211,13 @@ function MissionPlanner() {
                                                                         className: "w-full px-2 py-1 bg-background border rounded text-sm"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 429,
+                                                                        lineNumber: 432,
                                                                         columnNumber: 29
                                                                     }, this)
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                                lineNumber: 427,
+                                                                lineNumber: 430,
                                                                 columnNumber: 27
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9372,7 +10227,7 @@ function MissionPlanner() {
                                                                         children: "Y"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 438,
+                                                                        lineNumber: 441,
                                                                         columnNumber: 29
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -9385,13 +10240,13 @@ function MissionPlanner() {
                                                                         className: "w-full px-2 py-1 bg-background border rounded text-sm"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 439,
+                                                                        lineNumber: 442,
                                                                         columnNumber: 29
                                                                     }, this)
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                                lineNumber: 437,
+                                                                lineNumber: 440,
                                                                 columnNumber: 27
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9401,7 +10256,7 @@ function MissionPlanner() {
                                                                         children: "Yaw"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 448,
+                                                                        lineNumber: 451,
                                                                         columnNumber: 29
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -9414,19 +10269,19 @@ function MissionPlanner() {
                                                                         className: "w-full px-2 py-1 bg-background border rounded text-sm"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 449,
+                                                                        lineNumber: 452,
                                                                         columnNumber: 29
                                                                     }, this)
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                                lineNumber: 447,
+                                                                lineNumber: 450,
                                                                 columnNumber: 27
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                        lineNumber: 426,
+                                                        lineNumber: 429,
                                                         columnNumber: 25
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9436,7 +10291,7 @@ function MissionPlanner() {
                                                                 children: "Action"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                                lineNumber: 461,
+                                                                lineNumber: 464,
                                                                 columnNumber: 27
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("select", {
@@ -9451,7 +10306,7 @@ function MissionPlanner() {
                                                                         children: "Move"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 467,
+                                                                        lineNumber: 470,
                                                                         columnNumber: 29
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("option", {
@@ -9459,7 +10314,7 @@ function MissionPlanner() {
                                                                         children: "Wait"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 468,
+                                                                        lineNumber: 471,
                                                                         columnNumber: 29
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("option", {
@@ -9467,7 +10322,7 @@ function MissionPlanner() {
                                                                         children: "Take Photo"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 469,
+                                                                        lineNumber: 472,
                                                                         columnNumber: 29
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("option", {
@@ -9475,19 +10330,19 @@ function MissionPlanner() {
                                                                         children: "Scan"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                                        lineNumber: 470,
+                                                                        lineNumber: 473,
                                                                         columnNumber: 29
                                                                     }, this)
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                                lineNumber: 462,
+                                                                lineNumber: 465,
                                                                 columnNumber: 27
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                        lineNumber: 460,
+                                                        lineNumber: 463,
                                                         columnNumber: 25
                                                     }, this),
                                                     waypoint.action === 'wait' && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9498,7 +10353,7 @@ function MissionPlanner() {
                                                                 children: "Wait Time (s)"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                                lineNumber: 476,
+                                                                lineNumber: 479,
                                                                 columnNumber: 29
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -9510,30 +10365,30 @@ function MissionPlanner() {
                                                                 className: "w-full px-2 py-1 bg-background border rounded text-sm"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                                lineNumber: 477,
+                                                                lineNumber: 480,
                                                                 columnNumber: 29
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                                        lineNumber: 475,
+                                                        lineNumber: 478,
                                                         columnNumber: 27
                                                     }, this)
                                                 ]
                                             }, waypoint.id, true, {
                                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                                lineNumber: 382,
+                                                lineNumber: 385,
                                                 columnNumber: 23
                                             }, this))
                                     }, void 0, false, {
                                         fileName: "[project]/components/MissionPlanner.tsx",
-                                        lineNumber: 380,
+                                        lineNumber: 383,
                                         columnNumber: 19
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/components/MissionPlanner.tsx",
-                                lineNumber: 362,
+                                lineNumber: 365,
                                 columnNumber: 15
                             }, this)
                         ]
@@ -9543,11 +10398,11 @@ function MissionPlanner() {
         ]
     }, void 0, true, {
         fileName: "[project]/components/MissionPlanner.tsx",
-        lineNumber: 225,
+        lineNumber: 228,
         columnNumber: 5
     }, this);
 }
-_s(MissionPlanner, "A0DOZl2BwtaIzMO9DDRfu8YDOL4=", false, function() {
+_s(MissionPlanner, "VjWehQyFiMkpoYJGT3zXLut+vpI=", false, function() {
     return [
         __TURBOPACK__imported__module__$5b$project$5d2f$store$2f$ros$2d$store$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRosStore"]
     ];

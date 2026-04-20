@@ -134,12 +134,17 @@ export function VirtualJoystick() {
     handleEnd();
   };
 
+  // Keep position in ref for the rAF loop to read without re-creating the effect
+  const positionRef = useRef(position);
+  useEffect(() => { positionRef.current = position; }, [position]);
+
   // Publish velocity on position change
   useEffect(() => {
     if (isDragging) {
       // Use requestAnimationFrame for smooth publishing
       const publish = () => {
-        publishVelocity(position.x, position.y);
+        const pos = positionRef.current;
+        publishVelocity(pos.x, pos.y);
         animationFrameRef.current = requestAnimationFrame(publish);
       };
       animationFrameRef.current = requestAnimationFrame(publish);
@@ -150,7 +155,7 @@ export function VirtualJoystick() {
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [isDragging, position, publishVelocity]);
+  }, [isDragging, publishVelocity]);
 
   // Calculate indicator position for display
   const getDirectionIndicator = () => {

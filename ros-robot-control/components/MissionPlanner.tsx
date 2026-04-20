@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRosStore } from '@/store/ros-store';
 import { cn } from '@/lib/utils';
 import { 
@@ -62,6 +62,29 @@ export function MissionPlanner() {
     localStorage.setItem('missions', JSON.stringify(missions));
   }, [missions]);
 
+  // Send waypoint to navigation
+  const sendWaypoint = useCallback((waypoint: Waypoint) => {
+    if (!client || status !== 'connected') return;
+
+    client.publish('/move_base_simple/goal', 'geometry_msgs/PoseStamped', {
+      header: {
+        seq: 0,
+        frame_id: 'map',
+        stamp: { secs: 0, nsecs: 0 },
+      },
+      pose: {
+        position: { x: waypoint.x, y: waypoint.y, z: 0 },
+        orientation: {
+          x: 0,
+          y: 0,
+          z: Math.sin(waypoint.yaw / 2),
+          w: Math.cos(waypoint.yaw / 2),
+        },
+      },
+    });
+  }, [client, status]);
+
+
   // Subscribe to move_base status
   useEffect(() => {
     if (!client || !isRunning) return;
@@ -84,7 +107,7 @@ export function MissionPlanner() {
     });
 
     return () => listener.unsubscribe();
-  }, [client, isRunning, currentMission, currentWaypointIndex]);
+  }, [client, isRunning, currentMission, currentWaypointIndex, sendWaypoint]);
 
   // Add waypoint to current mission
   const addWaypoint = () => {
@@ -187,33 +210,13 @@ export function MissionPlanner() {
     sendWaypoint(currentMission.waypoints[0]);
   };
 
-  // Send waypoint to navigation
-  const sendWaypoint = (waypoint: Waypoint) => {
-    if (!client || status !== 'connected') return;
-
-    client.publish('/move_base_simple/goal', 'geometry_msgs/PoseStamped', {
-      header: {
-        frame_id: 'map',
-        stamp: { sec: 0, nanosec: 0 },
-      },
-      pose: {
-        position: { x: waypoint.x, y: waypoint.y, z: 0 },
-        orientation: {
-          x: 0,
-          y: 0,
-          z: Math.sin(waypoint.yaw / 2),
-          w: Math.cos(waypoint.yaw / 2),
-        },
-      },
-    });
-  };
 
   // Stop mission — cancel active navigation
   const stopMission = () => {
     if (client && status === 'connected') {
       // Cancel the active move_base goal
       client.publish('/move_base/cancel', 'actionlib_msgs/GoalID', {
-        stamp: { sec: 0, nanosec: 0 },
+        stamp: { secs: 0, nsecs: 0 },
         id: '',
       });
     }

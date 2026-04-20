@@ -20,8 +20,8 @@ export interface RosTopic {
 
 // Default throttle rates (ms) per topic pattern
 const THROTTLE_RATES: Record<string, number> = {
-  '/scan': 200,              // LiDAR: 5 Hz max (was 15+)
-  '/scan_filtered': 200,     // Filtered scan: 5 Hz
+  '/scan': 0,                // LiDAR: no throttle
+  '/scan_filtered': 0,       // Filtered scan: no throttle
   '/odom': 100,              // Odometry: 10 Hz
   '/imu': 200,               // IMU: 5 Hz (10x reduction)
   '/PowerVoltage': 2000,     // Battery: every 2s
@@ -32,7 +32,7 @@ const THROTTLE_RATES: Record<string, number> = {
   '/map': 5000,              // Map: every 5s
   '/plan': 1000,             // Nav plan: every 1s
   '/global_costmap': 2000,   // Costmap: every 2s
-  '/pointcloud_json': 500,   // 3D cloud: 2 Hz (already rate-limited server-side)
+  '/pointcloud_json': 0,     // 3D cloud: no throttle — fastest possible
   '/move_base/status': 1000, // Nav status: 1 Hz
 };
 
@@ -199,7 +199,7 @@ export class RosClient {
       this.publishers.set(topicName, topic);
     }
 
-    topic.publish(new ROSLIB.Message(message));
+    topic.publish(new ROSLIB.Message(message as Record<string, unknown>));
   }
 
   callService(
@@ -214,7 +214,7 @@ export class RosClient {
       serviceType: serviceType,
     });
 
-    service.callService(new ROSLIB.ServiceRequest(request), callback);
+    service.callService(new ROSLIB.ServiceRequest(request as Record<string, unknown>), callback);
   }
 
   getTopics(callback: (topics: RosTopic[]) => void): void {

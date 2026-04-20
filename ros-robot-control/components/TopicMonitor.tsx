@@ -106,11 +106,11 @@ export function TopicMonitor() {
               </div>
               
               {/* Show message preview if selected */}
-              {selectedTopic === topic.name && lastMessage[topic.name] && (
+              {selectedTopic === topic.name && !!lastMessage[topic.name] && (
                 <div className="mt-2 p-2 bg-background/50 rounded text-[10px] font-mono overflow-x-auto">
                   <pre className="whitespace-pre-wrap break-all">
-                    {JSON.stringify(lastMessage[topic.name], null, 2).slice(0, 200)}
-                    {JSON.stringify(lastMessage[topic.name]).length > 200 && '...'}
+                    {String(JSON.stringify(lastMessage[topic.name], null, 2)).slice(0, 200)}
+                    {String(JSON.stringify(lastMessage[topic.name])).length > 200 ? '...' : ''}
                   </pre>
                 </div>
               )}

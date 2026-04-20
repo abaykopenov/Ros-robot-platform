@@ -83,7 +83,7 @@ export function RosConnection() {
             className={cn(
               "w-5 h-5", 
               config.color,
-              config.spin && "animate-spin"
+              'spin' in config && (config as { spin?: boolean }).spin && "animate-spin"
             )} 
           />
           <span className={cn("font-medium", config.color)}>

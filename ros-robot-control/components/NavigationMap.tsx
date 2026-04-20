@@ -55,14 +55,38 @@ export function NavigationMap() {
   const [laserPoints, setLaserPoints] = useState<{ x: number; y: number }[]>([]);
   const [savingMap, setSavingMap] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mapCanvasRef = useRef<HTMLCanvasElement>(null);
+  const pipCamRef = useRef<HTMLImageElement | null>(null);
+
+  // Cleanup PIP MJPEG stream on unmount / disconnect
+  useEffect(() => {
+    return () => {
+      if (pipCamRef.current) {
+        pipCamRef.current.src = '';
+        pipCamRef.current = null;
+      }
+    };
+  }, [status]);
 
   // Subscribe to navigation topics
   useEffect(() => {
     if (!client || status !== 'connected') return;
 
-    // Odometry
+    // Robot pose — prefer map-frame corrected pose, fallback to odom
+    let hasMapPose = false;
+
+    // Primary: map-frame pose from robot_pose_publisher.py (5Hz, lightweight)
+    client.subscribe('/robot_pose_map', 'geometry_msgs/PoseStamped', (msg: unknown) => {
+      const pose = msg as { pose: { position: { x: number; y: number }; orientation: { x: number; y: number; z: number; w: number } } };
+      const pos = pose.pose.position;
+      const q = pose.pose.orientation;
+      const yaw = Math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
+      setRobotPosition({ x: pos.x, y: pos.y, yaw });
+      hasMapPose = true;
+    });
+
+    // Fallback: raw odometry (if map frame not available)
     client.subscribe('/odom', 'nav_msgs/Odometry', (msg: unknown) => {
+      if (hasMapPose) return; // prefer map-frame pose
       const odom = msg as { pose: { pose: { position: { x: number; y: number }; orientation: { x: number; y: number; z: number; w: number } } } };
       const pos = odom.pose.pose.position;
       const q = odom.pose.pose.orientation;
@@ -109,25 +133,27 @@ export function NavigationMap() {
         } else if (last.status === 3) {
           setIsNavigating(false);
           setNavStatus('✅ Прибыли!');
-          setGoals(prev => prev.map(g => g.status === 'active' ? { ...g, status: 'completed' } : g));
+          setGoals(prev => prev.map(g => g.status === 'active' ? { ...g, status: 'completed' as const } : g));
           setTimeout(() => setNavStatus(''), 5000);
         } else if (last.status === 4 || last.status === 5) {
           setIsNavigating(false);
           setNavStatus('❌ Не удалось доехать');
-          setGoals(prev => prev.map(g => g.status === 'active' ? { ...g, status: 'failed' } : g));
+          setGoals(prev => prev.map(g => g.status === 'active' ? { ...g, status: 'failed' as const } : g));
           setTimeout(() => setNavStatus(''), 5000);
         }
       }
     });
 
     // Laser scan (local coords — transform applied in SVG)
+    // NOTE: LiDAR is rotated 180° (π) relative to base_footprint (TF: yaw=3.14)
     client.subscribe('/scan_filtered', 'sensor_msgs/LaserScan', (msg: unknown) => {
       const scan = msg as { angle_min: number; angle_increment: number; ranges: number[]; range_max: number };
       const points: { x: number; y: number }[] = [];
+      const laserYawOffset = Math.PI; // LiDAR mounted backwards (180°)
       for (let i = 0; i < scan.ranges.length; i += 4) {
         const r = scan.ranges[i];
         if (r > 0.1 && r < scan.range_max) {
-          const a = scan.angle_min + i * scan.angle_increment;
+          const a = scan.angle_min + i * scan.angle_increment + laserYawOffset;
           points.push({ x: r * Math.cos(a), y: r * Math.sin(a) });
         }
       }
@@ -135,6 +161,7 @@ export function NavigationMap() {
     });
 
     return () => {
+      client.unsubscribe('/robot_pose_map');
       client.unsubscribe('/odom');
       client.unsubscribe('/map');
       client.unsubscribe('/global_costmap/costmap');
@@ -144,10 +171,11 @@ export function NavigationMap() {
     };
   }, [client, status]);
 
-  // Render map image
+  // Render map to data URL for SVG <image>
+  const [mapImageUrl, setMapImageUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (!mapCanvasRef.current || !mapData) return;
-    const canvas = mapCanvasRef.current;
+    if (!mapData) { setMapImageUrl(null); return; }
+    const canvas = document.createElement('canvas');
     canvas.width = mapData.width;
     canvas.height = mapData.height;
     const ctx = canvas.getContext('2d');
@@ -165,6 +193,7 @@ export function NavigationMap() {
       }
     }
     ctx.putImageData(imageData, 0, 0);
+    setMapImageUrl(canvas.toDataURL());
   }, [mapData]);
 
   // Draw costmap
@@ -216,15 +245,36 @@ export function NavigationMap() {
 
   // Handle click on map to set goal
   const handleMapClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isSettingGoal || !refMap || !client) return;
+    if (!isSettingGoal || !client) return;
 
     const rect = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
 
-    // Convert pixel to map coordinates
-    const mapX = refMap.origin.x + (px / rect.width) * refMap.width * refMap.resolution;
-    const mapY = refMap.origin.y + ((rect.height - py) / rect.height) * refMap.height * refMap.resolution;
+    // viewBox is 8x8 meters (square). Container is 16:9.
+    // preserveAspectRatio="xMidYMid meet" scales uniformly to fit, centering the square.
+    const svgSize = 8; // viewBox width = height = 8m
+    const scale = Math.min(rect.width, rect.height) / svgSize;
+    const displayW = svgSize * scale;
+    const displayH = svgSize * scale;
+    const padX = (rect.width - displayW) / 2;
+    const padY = (rect.height - displayH) / 2;
+
+    // Convert pixel to SVG viewBox coordinates
+    const svgX = (px - padX) / scale;  // 0..8
+    const svgY = (py - padY) / scale;  // 0..8
+
+    // Convert to map coordinates (viewBox origin is robotX-4, -(robotY+4))
+    const mapX = robotPosition.x - 4 + svgX;
+    const mapY = robotPosition.y + 4 - svgY;
+
+    // Limit distance — don't send goals to unknown areas
+    const dist = Math.sqrt((mapX - robotPosition.x) ** 2 + (mapY - robotPosition.y) ** 2);
+    if (dist > 3.0) {
+      setNavStatus('⚠️ Слишком далеко! Кликните ближе к роботу (макс 3м)');
+      setTimeout(() => setNavStatus(''), 3000);
+      return;
+    }
 
     // Calculate yaw towards goal from current robot position
     const dx = mapX - robotPosition.x;
@@ -244,14 +294,14 @@ export function NavigationMap() {
 
     // Send goal directly to move_base
     client.publish('/move_base_simple/goal', 'geometry_msgs/PoseStamped', {
-      header: { frame_id: 'map', stamp: { secs: 0, nsecs: 0 } },
+      header: { seq: 0, frame_id: 'map', stamp: { secs: 0, nsecs: 0 } },
       pose: {
         position: { x: mapX, y: mapY, z: 0 },
         orientation: { x: 0, y: 0, z: Math.sin(yaw / 2), w: Math.cos(yaw / 2) },
       },
     });
     setIsNavigating(true);
-  }, [isSettingGoal, refMap, client, robotPosition]);
+  }, [isSettingGoal, client, robotPosition]);
 
   // Save map (for SLAM mode)
   const saveMap = useCallback(() => {
@@ -278,8 +328,9 @@ export function NavigationMap() {
 
     client.publish('/move_base_simple/goal', 'geometry_msgs/PoseStamped', {
       header: {
+        seq: 0,
         frame_id: 'map',
-        stamp: { sec: 0, nanosec: 0 },
+        stamp: { secs: 0, nsecs: 0 },
       },
       pose: {
         position: { x: goal.x, y: goal.y, z: 0 },
@@ -401,17 +452,9 @@ export function NavigationMap() {
           </div>
         ) : (
           <>
-            {/* Rendered map image */}
-            {mapData && (
-              <canvas
-                ref={mapCanvasRef}
-                className="absolute inset-0 w-full h-full"
-                style={{ imageRendering: 'pixelated' }}
-              />
-            )}
 
             <svg className="absolute inset-0 w-full h-full" 
-              viewBox={refMap ? `${refMap.origin.x} ${-(refMap.origin.y + refMap.height * refMap.resolution)} ${refMap.width * refMap.resolution} ${refMap.height * refMap.resolution}` : '-5 -5 10 10'}
+              viewBox={`${robotPosition.x - 4} ${-(robotPosition.y + 4)} 8 8`}
               preserveAspectRatio="xMidYMid meet"
             >
               {/* Grid if no map */}
@@ -421,6 +464,18 @@ export function NavigationMap() {
                   <line x1={-10} y1={v} x2={10} y2={v} stroke="#1e293b" strokeWidth={0.02} />
                 </g>
               ))}
+
+              {/* Map image — rendered in map coordinates */}
+              {mapImageUrl && mapData && (
+                <image
+                  href={mapImageUrl}
+                  x={mapData.origin.x}
+                  y={-(mapData.origin.y + mapData.height * mapData.resolution)}
+                  width={mapData.width * mapData.resolution}
+                  height={mapData.height * mapData.resolution}
+                  style={{ imageRendering: 'pixelated' }}
+                />
+              )}
 
               {/* Path */}
               {showPath && currentPath.length > 1 && (
@@ -462,9 +517,14 @@ export function NavigationMap() {
               ))}
 
               {/* Robot */}
-              <g transform={`translate(${robotPosition.x}, ${-robotPosition.y}) rotate(${-robotPosition.yaw * 180 / Math.PI})`}>
-                <polygon points="0.15,0 -0.08,0.1 -0.08,-0.1" fill="#22c55e" stroke="white" strokeWidth={0.015} />
-                <circle cx={0} cy={0} r={0.04} fill="white" />
+              <g transform={`translate(${robotPosition.x}, ${-robotPosition.y})`}>
+                {/* Max goal range indicator */}
+                <circle cx={0} cy={0} r={3} fill="none" stroke="#3b82f6" strokeWidth={0.03} strokeDasharray="0.15,0.1" opacity={0.3} />
+                {/* Robot body oriented by yaw */}
+                <g transform={`rotate(${-robotPosition.yaw * 180 / Math.PI})`}>
+                  <polygon points="0.25,0 -0.12,0.15 -0.12,-0.15" fill="#22c55e" stroke="white" strokeWidth={0.02} />
+                  <circle cx={0} cy={0} r={0.06} fill="white" />
+                </g>
               </g>
             </svg>
 
@@ -479,6 +539,7 @@ export function NavigationMap() {
             {status === 'connected' && (
               <div className="absolute bottom-2 right-2 w-48 h-36 rounded-lg overflow-hidden border-2 border-white/30 shadow-lg bg-black z-10">
                 <img
+                  ref={pipCamRef}
                   src={`http://${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}:8080/stream?topic=/camera/color/image_raw&type=mjpeg&quality=15&width=240&height=180`}
                   alt="camera"
                   className="w-full h-full object-cover"

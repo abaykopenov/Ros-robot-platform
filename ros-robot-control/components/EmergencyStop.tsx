@@ -38,28 +38,21 @@ export function EmergencyStop() {
         });
       }
 
-      // Keep sending until watchdog confirms
+      // Single interval — check confirmed state each tick
+      let tickCount = 0;
       eStopIntervalRef.current = setInterval(() => {
         const { client: c, eStopConfirmed: confirmed } = useRosStore.getState();
+        tickCount++;
+        
+        // If confirmed by watchdog, only send every 5th tick (~1Hz instead of 5Hz)
+        if (confirmed && tickCount % 5 !== 0) return;
+        
         if (c) {
           c.publish('/emergency_stop', 'std_msgs/Bool', { data: true });
           c.publish('/cmd_vel', 'geometry_msgs/Twist', {
             linear: { x: 0, y: 0, z: 0 },
             angular: { x: 0, y: 0, z: 0 },
           });
-        }
-        // If confirmed, slow down to 1Hz
-        if (confirmed && eStopIntervalRef.current) {
-          clearInterval(eStopIntervalRef.current);
-          eStopIntervalRef.current = setInterval(() => {
-            const { client: c2 } = useRosStore.getState();
-            if (c2) {
-              c2.publish('/cmd_vel', 'geometry_msgs/Twist', {
-                linear: { x: 0, y: 0, z: 0 },
-                angular: { x: 0, y: 0, z: 0 },
-              });
-            }
-          }, 1000);
         }
       }, 200);
     }

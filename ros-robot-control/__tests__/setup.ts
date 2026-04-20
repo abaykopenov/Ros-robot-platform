@@ -23,4 +23,4 @@ global.WebSocket = vi.fn(() => ({
   publish: vi.fn(),
   on: vi.fn(),
   isConnected: false,
-}));
+})) as unknown as typeof WebSocket;

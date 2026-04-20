@@ -47,6 +47,12 @@ cd ~/ros/ros-robot-platform && ./start-jetson.sh
 # Телеуправление (по умолчанию)
 ./start-jetson.sh
 
+# Демо — LiDAR + камера + телеуправление + Web UI
+./start-jetson.sh demo
+
+# Демо для Unity — без Web UI (больше пропускной способности)
+./start-jetson.sh demo-unity
+
 # SLAM — построение карты + навигация
 ./start-jetson.sh slam
 
@@ -54,6 +60,20 @@ cd ~/ros/ros-robot-platform && ./start-jetson.sh
 ./start-jetson.sh nav
 ./start-jetson.sh nav /path/to/map.yaml
 ```
+
+### 🎮 Unity Digital Twin
+
+Для работы с Unity цифровым двойником:
+
+```bash
+# На роботе:
+./start-jetson.sh demo-unity
+
+# В Unity: нажмите Play
+# Подключится к ws://<robot-ip>:9090
+```
+
+Подробная инструкция: [`unity-lidar-viewer/README.md`](unity-lidar-viewer/README.md)
 
 ### Доступ с другого устройства
 
