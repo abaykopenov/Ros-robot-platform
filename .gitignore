@@ -56,3 +56,19 @@ Thumbs.db
 # Python
 __pycache__/
 *.pyc
+
+# Line Follower - Models (large binary)
+line-follower/models/*.trt
+line-follower/models/*.onnx
+line-follower/models/*.pth
+
+# Line Follower - Training data (too large)
+line-follower/data/
+line-follower/data_real/
+line-follower/data_augmented/
+line-follower/data_combined/
+
+# ROS catkin workspace build
+line-follower-ws/build/
+line-follower-ws/devel/
+line-follower-ws/.catkin_workspace

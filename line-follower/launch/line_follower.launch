@@ -1,0 +1,30 @@
+<launch>
+  <!-- White Line Follower — Full Demo Launch -->
+
+  <!-- ── Line Detector (CNN MobileNet-v2 + TensorRT) ── -->
+  <node pkg="line_follower" type="line_detector_cnn.py" name="line_detector_cnn" output="screen">
+    <param name="model_dir" value="/home/wheeltec/ros/line-follower/models"/>
+  </node>
+
+  <!-- ── PID Controller (Predictive) ── -->
+  <node pkg="line_follower" type="pid_controller.py" name="line_pid_controller" output="screen">
+    <param name="kp" value="1.0"/>
+    <param name="ki" value="0.01"/>
+    <param name="kd" value="0.4"/>
+    <param name="ka" value="1.5"/>
+    <param name="linear_speed" value="0.15"/>
+    <param name="max_angular" value="1.2"/>
+    <param name="min_confidence" value="0.5"/>
+    <param name="lost_timeout" value="2.0"/>
+    <param name="turn_slowdown" value="0.6"/>
+    <param name="min_speed" value="0.06"/>
+  </node>
+
+  <!-- ── FPV Stream with HUD ── -->
+  <node pkg="line_follower" type="fpv_stream.py" name="fpv_stream" output="screen">
+    <param name="width" value="640"/>
+    <param name="height" value="480"/>
+    <param name="fps" value="15"/>
+  </node>
+
+</launch>
